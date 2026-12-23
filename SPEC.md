@@ -14,5 +14,5 @@
 
 ## 藏寶圖 (#/maps)
 - Home and primary navigation link to G1–G18, sorted numerically on load.
-- Keep all 18 rows with independent manual search and cache. No venture filters.
+- Keep all 18 rows with automatic refresh on entry, shared in-flight request, manual retry and independent cache. No venture filters.
 - Sortable item, regional daily volume, mean sale, lowest listing and latest sale columns. Missing values are displayed as —.

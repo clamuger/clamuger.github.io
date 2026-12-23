@@ -121,6 +121,25 @@ function readMaps() {
   } catch {}
   return null;
 }
+// Reuse a pending request if the user leaves and returns before it settles.
+let pendingMaps;
+function fetchMaps() {
+  pendingMaps ??= refresh(maps, undefined, { allowMissing: true })
+    .then((rows) => {
+      const entry = { rows, time: new Date().toISOString() };
+      try {
+        localStorage.setItem(mapKey, JSON.stringify(entry));
+        return { entry, warning: "" };
+      } catch {
+        return { entry, warning: "已更新，本機快取無法儲存。" };
+      }
+    })
+    .finally(() => {
+      pendingMaps = undefined;
+    });
+  return pendingMaps;
+}
+
 function TreasureMaps({ now }) {
   const [entry, setEntry] = useState(readMaps);
   const [status, setStatus] = useState("");
@@ -134,24 +153,22 @@ function TreasureMaps({ now }) {
     sorting.sort,
     sorting.direction,
   );
-  async function search() {
-    setStatus("確認繁中服…");
+  const search = React.useCallback(async () => {
+    setStatus("搜尋中…");
     setError("");
     try {
-      const rows = await refresh(maps, setStatus, { allowMissing: true });
-      const next = { rows, time: new Date().toISOString() };
-      setEntry(next);
-      try {
-        localStorage.setItem(mapKey, JSON.stringify(next));
-      } catch {
-        setError("已更新，本機快取無法儲存。");
-      }
+      const { entry, warning } = await fetchMaps();
+      setEntry(entry);
+      setError(warning);
     } catch (e) {
-      setError("搜尋失敗，保留原有資料。" + e.message);
+      setError("搜尋失敗，請按「搜尋」重試。" + e.message);
     } finally {
       setStatus("");
     }
-  }
+  }, []);
+  React.useEffect(() => {
+    void search();
+  }, [search]);
   return (
     <>
       <h1>藏寶圖</h1>
@@ -163,10 +180,12 @@ function TreasureMaps({ now }) {
         <span aria-live="polite">
           {entry
             ? "更新時間：" + new Date(entry.time).toLocaleString()
-            : "按「搜尋」取得最新行情"}
+            : status
+              ? "正在取得最新行情"
+              : "尚無行情"}
         </span>
       </div>
-      {entry && now - Date.parse(entry.time) > 3600000 && (
+      {!status && entry && now - Date.parse(entry.time) > 3600000 && (
         <strong>快取已超過 1 小時，請手動更新。</strong>
       )}
       {error && <p role="alert">{error}</p>}

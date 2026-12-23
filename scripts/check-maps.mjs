@@ -12,7 +12,11 @@ try {
     const p = await browser.newPage({ viewport: { width, height: 800 } });
     p.setDefaultTimeout(10000);
     let calls = 0;
-    await p.route("https://universalis.app/**", (r) => {
+    let fail = false;
+    const ready = p.getByRole("button", { name: "搜尋", exact: true });
+    const pause = () => Promise.withResolvers();
+    let gate = pause();
+    await p.route("https://universalis.app/**", async (r) => {
       calls++;
       if (r.request().url().endsWith("data-centers"))
         return r.fulfill({
@@ -22,6 +26,8 @@ try {
         r.request().url().split("/").pop(),
         maps.map((x) => x.id).join(","),
       );
+      await gate.promise;
+      if (fail) return r.fulfill({ status: 503 });
       return r.fulfill({
         json: {
           results: maps
@@ -32,7 +38,7 @@ try {
                 dailySaleVelocity: { region: { quantity: i } },
                 averageSalePrice: { region: { price: 1000.5 + i } },
                 minListing: { region: { price: 30 + i } },
-                recentPurchase: { region: { price: 100 + i } },
+                recentPurchase: { region: { price: 98 + calls + i } },
               },
             }))
             .reverse(),
@@ -42,7 +48,8 @@ try {
     await p.goto(url);
     await p.locator("main").getByText("藏寶圖 →").click();
     await p.locator("tbody tr").nth(17).waitFor();
-    assert.equal(calls, 0);
+    await p.getByRole("button", { name: "搜尋中…" }).waitFor();
+    assert(await p.locator(".search-button").isDisabled());
     assert.equal(
       await p
         .locator("main input,main select,.controls [aria-pressed]")
@@ -61,12 +68,16 @@ try {
         .count(),
       72,
     );
-    await p.getByRole("button", { name: "搜尋" }).click();
+    await p.locator("aside").getByText("雇員最佳解").click();
+    await p.locator("aside").getByText("藏寶圖").click();
+    await p.getByRole("button", { name: "搜尋中…" }).waitFor();
+    gate.resolve();
     await p.getByText("1,001", { exact: true }).waitFor();
     assert.deepEqual(
       await p.locator("tbody tr").first().locator("td").allTextContents(),
       [maps[0].name, "0", "1,001", "30", "100"],
     );
+    assert.equal(calls, 2);
     for (const mode of ["淺色", "深色"]) {
       await p.getByRole("button", { name: mode }).click();
       assert(
@@ -76,7 +87,8 @@ try {
       );
       for (let i = 0; i < 5; i++) {
         const th = p.locator("th").nth(i);
-        for (const asc of [false, true]) {
+        const firstAsc = i === 0 && mode === "深色";
+        for (const asc of [firstAsc, !firstAsc]) {
           await th.getByRole("button").click();
           assert.equal(
             await th.getAttribute("aria-sort"),
@@ -88,27 +100,45 @@ try {
           assert.deepEqual(await names.allTextContents(), order);
         }
       }
-      await p.reload();
-      await p.locator("tbody tr").nth(17).waitFor();
+      assert.equal(calls, 2);
     }
+    const latest = p.locator("tbody tr").first().locator("td").last();
+    gate = pause();
+    await p.reload();
+    await p.getByRole("button", { name: "搜尋中…" }).waitFor();
+    assert.equal(await latest.innerText(), "100");
+    gate.resolve();
+    await ready.waitFor();
+    assert.equal(await latest.innerText(), "102");
+    assert.equal(calls, 4);
     await p.locator("aside").getByText("雇員最佳解").click();
     assert.equal(await p.locator("input").first().inputValue(), "50");
+    assert.equal(calls, 4);
+    fail = true;
     await p.locator("aside").getByText("藏寶圖").click();
-    await p.getByText("1,001", { exact: true }).waitFor();
-    assert.equal(calls, 2);
+    await p.getByText(/搜尋失敗/).waitFor();
+    assert.equal(await latest.innerText(), "102");
+    assert.equal(calls, 6);
+    fail = false;
+    await ready.click();
+    await ready.waitFor();
+    assert.equal(await latest.innerText(), "106");
+    await ready.click();
+    await ready.waitFor();
+    assert.equal(await latest.innerText(), "108");
+    assert.equal(calls, 10);
     console.log(width, "map tests passed");
     await p.close();
   }
   if (!process.argv[2]) {
     const p = await browser.newPage();
-    await p.goto(url + "#/maps");
     const [res] = await Promise.all([
       p.waitForResponse(
         (r) =>
           r.request().method() === "GET" &&
           decodeURIComponent(r.url()).includes("/aggregated/繁中服/"),
       ),
-      p.getByRole("button", { name: "搜尋" }).click(),
+      p.goto(url + "#/maps"),
     ]);
     assert(res.ok());
     const { results } = await res.json();
