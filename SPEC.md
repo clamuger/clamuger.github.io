@@ -1,0 +1,13 @@
+# Clamuger's FFXIV Tools
+
+## V1: 雇員最佳解
+- React + Vite, GitHub Pages, independent implementation.
+- Four tabs: 戰鬥、採礦、園藝、捕魚. All levels; maximum venture quantity.
+- Traditional Chinese regional market; no Titan-only columns.
+- Columns: item name and level, quantity, daily sales, regional average price, minimum listing, recent purchase, revenue per venture.
+- Revenue = quantity × selected price (default average); sort descending, tie-break daily sales. Allow volume sorting and min/max volume filters.
+- Manual refresh only for active profession; per-profession cache; show timestamp and stale/error state; distinguish missing from zero.
+- Validate Universalis field semantics and region identifier before production. Validate independently sourced game data and reuse terms before publishing.
+- No tax/time weighting. No invented market or quantity data.
+- Credit inspiration: https://beherw.github.io/FFXIV_Market/ ; market source https://universalis.app/.
+- Other tools are future scope.
