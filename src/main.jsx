@@ -142,9 +142,10 @@ function fetchMaps() {
 
 function TreasureMaps({ now }) {
   const [entry, setEntry] = useState(readMaps);
-  const [status, setStatus] = useState("");
+  const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
-  const sorting = useSorting("name", "ascending");
+  const sorting = useSorting("volume", "descending");
+  // mapRows restores grade order before the stable sort, including tied and missing values.
   const rows = rank(
     mapRows(entry?.rows),
     null,
@@ -153,40 +154,34 @@ function TreasureMaps({ now }) {
     sorting.sort,
     sorting.direction,
   );
-  const search = React.useCallback(async () => {
-    setStatus("搜尋中…");
-    setError("");
-    try {
-      const { entry, warning } = await fetchMaps();
-      setEntry(entry);
-      setError(warning);
-    } catch (e) {
-      setError("搜尋失敗，請按「搜尋」重試。" + e.message);
-    } finally {
-      setStatus("");
-    }
-  }, []);
   React.useEffect(() => {
-    void search();
-  }, [search]);
+    let active = true;
+    fetchMaps()
+      .then(({ entry, warning }) => {
+        if (!active) return;
+        setEntry(entry);
+        setError(warning);
+      })
+      .catch((e) => {
+        if (active) setError("行情更新失敗。" + e.message);
+      })
+      .finally(() => {
+        if (active) setLoading(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, []);
   return (
     <>
       <h1>藏寶圖</h1>
       <p>繁中服全服市場 · 陳舊的地圖 G1～G18</p>
-      <div className="controls">
-        <button className="search-button" disabled={!!status} onClick={search}>
-          {status || "搜尋"}
-        </button>
-        <span aria-live="polite">
-          {entry
-            ? "更新時間：" + new Date(entry.time).toLocaleString()
-            : status
-              ? "正在取得最新行情"
-              : "尚無行情"}
-        </span>
-      </div>
-      {!status && entry && now - Date.parse(entry.time) > 3600000 && (
-        <strong>快取已超過 1 小時，請手動更新。</strong>
+      <p aria-live="polite">
+        {entry && "更新時間：" + new Date(entry.time).toLocaleString()}
+        {loading && (entry ? " · 更新中…" : "正在取得最新行情")}
+      </p>
+      {!loading && entry && now - Date.parse(entry.time) > 3600000 && (
+        <strong>快取已超過 1 小時。</strong>
       )}
       {error && <p role="alert">{error}</p>}
       {rows.some((r) => r.failed) && (
