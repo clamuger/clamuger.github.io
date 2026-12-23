@@ -15,3 +15,17 @@ jobs:
       - run: npm test
       - run: npm run build
       - run: node scripts/verify.mjs
+      - run: git diff --exit-code -- index.html site/
+      - name: Verify published HTML and assets
+        if: github.ref == 'refs/heads/main'
+        run: |
+          for i in {1..20}; do
+            if curl -fsSL "https://clamuger.github.io/?v=$GITHUB_SHA-$i" | cmp - index.html; then
+              for asset in site/assets/*; do
+                curl -fsSL "https://clamuger.github.io/$asset" | cmp - "$asset" || exit 1
+              done
+              exit 0
+            fi
+            sleep 10
+          done
+          exit 1

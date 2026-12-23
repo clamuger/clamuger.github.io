@@ -4,8 +4,8 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "dev": "vite",
-    "build": "vite build",
+    "dev": "vite src",
+    "build": "vite build src --base=/site/ --outDir=../site --emptyOutDir && cp site/index.html index.html",
     "test": "node --test"
   },
   "dependencies": {
