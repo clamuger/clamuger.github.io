@@ -29,3 +29,5 @@ jobs:
             sleep 10
           done
           exit 1
+      - run: node scripts/check-sort.mjs
+        if: github.ref == 'refs/heads/main'

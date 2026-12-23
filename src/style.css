@@ -179,3 +179,22 @@ label {
     font-size: 24px;
   }
 }
+th {
+  padding: 0;
+}
+th button {
+  width: 100%;
+  padding: 12px 9px;
+  border: 0;
+  background: transparent;
+  font-weight: 700;
+  text-align: inherit;
+}
+th[aria-sort]:not([aria-sort="none"]) button {
+  color: #075e54;
+  background: #d5eee9;
+}
+th button:focus-visible {
+  outline: 2px solid #075e54;
+  outline-offset: -3px;
+}

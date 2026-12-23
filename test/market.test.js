@@ -76,3 +76,26 @@ test("batch size, verification and partial response", async (t) => {
   missing = true;
   await assert.rejects(refresh(items), /不完整/);
 });
+import { fmt } from "../src/market.js";
+test("rounded display never affects filters, profit or ordering", () => {
+  assert.deepEqual([1234.5, 0, null, 2.49].map(fmt), ["1,235", "0", "—", "2"]);
+  const rows = [null, 2.4, 2.1, 0].map((avg) => ({
+    avg,
+    volume: avg,
+    last: avg,
+    low: avg,
+    qty: 10,
+  }));
+  for (const key of ["avg", "low", "last", "volume", "profit"]) {
+    for (const dir of ["ascending", "descending"]) {
+      assert.deepEqual(
+        rank(rows, "avg", "", "", key, dir).map((r) => r.avg),
+        dir === "ascending" ? [0, 2.1, 2.4, null] : [2.4, 2.1, 0, null],
+      );
+    }
+  }
+  assert.deepEqual(
+    rank(rows, "avg", "2.3", "2.5", "profit").map((r) => profit(r)),
+    [24],
+  );
+});

@@ -4,19 +4,31 @@ export function profit(row, basis = "avg") {
     ? row.qty * row[basis]
     : null;
 }
-export function rank(rows, basis, min, max, sort) {
+const names = new Intl.Collator("zh-TW", { numeric: true });
+const integers = new Intl.NumberFormat("zh-TW", { maximumFractionDigits: 0 });
+export const fmt = (v) => (Number.isFinite(v) ? integers.format(v) : "—");
+
+function compare(a, b, ascending, text = false) {
+  const missing = (x) => (text ? !x : !Number.isFinite(x));
+  if (missing(a) || missing(b)) return Number(missing(a)) - Number(missing(b));
+  return (ascending ? 1 : -1) * (text ? names.compare(a, b) : a - b);
+}
+export function rank(rows, basis, min, max, sort, direction = "descending") {
+  const asc = direction === "ascending";
+  const value = (r) => (sort === "profit" ? profit(r, basis) : r[sort]);
   return rows
     .filter(
       (r) =>
         (min === "" || (r.volume != null && r.volume >= Number(min))) &&
         (max === "" || (r.volume != null && r.volume <= Number(max))),
     )
-    .sort((a, b) =>
-      sort === "volume"
-        ? (b.volume ?? -1) - (a.volume ?? -1)
-        : (profit(b, basis) ?? -1) - (profit(a, basis) ?? -1) ||
-          (b.volume ?? -1) - (a.volume ?? -1),
-    );
+    .sort((a, b) => {
+      const order = compare(value(a), value(b), asc, sort === "name");
+      if (order) return order;
+      if (sort === "profit") return compare(a.volume, b.volume, false);
+      if (sort === "name") return compare(a.level, b.level, asc);
+      return 0;
+    });
 }
 // Targeted ventures return normal quality materials.
 export function parseMarket(item) {

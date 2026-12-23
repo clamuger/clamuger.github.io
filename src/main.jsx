@@ -1,8 +1,17 @@
 import { loadItems, version } from "./ventures.js";
 import React, { useState } from "react";
 import { createRoot } from "react-dom/client";
-import { jobs, profit, rank, refresh } from "./market.js";
+import { fmt, jobs, profit, rank, refresh } from "./market.js";
 import "./style.css";
+const columns = Object.entries({
+  name: "物品（等級）",
+  qty: "採集量",
+  volume: "日均銷量",
+  avg: "全服平均價格",
+  low: "最低在售價",
+  last: "最近成交價",
+  profit: "單次收益",
+});
 const key = (j) => "retainer-v2-" + version + j;
 function cached(j) {
   try {
@@ -16,7 +25,8 @@ function App() {
     [basis, B] = useState("avg"),
     [min, M] = useState(""),
     [max, X] = useState(""),
-    [sort, S] = useState("profit"),
+    [sort, setSort] = useState("profit"),
+    [direction, setDirection] = useState("descending"),
     [busy, U] = useState(false),
     [error, E] = useState(""),
     [cache, C] = useState(() =>
@@ -38,7 +48,19 @@ function App() {
     };
   }, []);
   const failed = current?.rows.filter((x) => x.failed).length;
-  const fmt = (v) => (v == null ? "—" : v.toLocaleString("zh-TW"));
+  const rows = rank(current?.rows ?? [], basis, min, max, sort, direction);
+  function changeSort(field) {
+    setDirection(
+      field === sort
+        ? direction === "ascending"
+          ? "descending"
+          : "ascending"
+        : field === "name"
+          ? "ascending"
+          : "descending",
+    );
+    setSort(field);
+  }
   async function update() {
     U(true);
     E("");
@@ -133,11 +155,25 @@ function App() {
               </label>
               <label>
                 排序{" "}
-                <select value={sort} onChange={(e) => S(e.target.value)}>
-                  <option value="profit">單次收益</option>
-                  <option value="volume">日均銷量</option>
+                <select
+                  aria-label="排序"
+                  value={sort}
+                  onChange={(e) => changeSort(e.target.value)}
+                >
+                  {columns.map(([field, label]) => (
+                    <option key={field} value={field}>
+                      {label}
+                    </option>
+                  ))}
                 </select>
               </label>
+              <button
+                type="button"
+                aria-label="反轉排序方向"
+                onClick={() => changeSort(sort)}
+              >
+                {direction === "ascending" ? "↑ 升冪" : "↓ 降冪"}
+              </button>
               <button disabled={busy} onClick={update}>
                 {busy ? status : "更新目前職業"}
               </button>
@@ -161,25 +197,32 @@ function App() {
               <table>
                 <thead>
                   <tr>
-                    {[
-                      "物品（等級）",
-                      "採集量",
-                      "日均銷量",
-                      "全服平均價格",
-                      "最低在售價",
-                      "最近成交價",
-                      "單次收益",
-                    ].map((h) => (
-                      <th key={h}>{h}</th>
+                    {columns.map(([field, label]) => (
+                      <th
+                        key={field}
+                        scope="col"
+                        aria-sort={field === sort ? direction : "none"}
+                      >
+                        <button type="button" onClick={() => changeSort(field)}>
+                          {label}{" "}
+                          <span aria-hidden="true">
+                            {field !== sort
+                              ? "↕"
+                              : direction === "ascending"
+                                ? "↑"
+                                : "↓"}
+                          </span>
+                        </button>
+                      </th>
                     ))}
                   </tr>
                 </thead>
                 <tbody>
-                  {rank(current?.rows ?? [], basis, min, max, sort).map((r) => (
+                  {rows.map((r) => (
                     <tr key={r.id}>
                       <td>
                         {r.name}
-                        {r.failed ? "（查價失敗）" : ""} (Lv.{r.level})
+                        {r.failed ? "（查價失敗）" : ""} (Lv.{fmt(r.level)})
                       </td>
                       {[
                         r.qty,
@@ -202,15 +245,15 @@ function App() {
                   MB 的繁中資料，之後優先使用本機快取。
                 </section>
               ) : (
-                !rank(current.rows, basis, min, max, sort).length && (
-                  <section>沒有符合銷量條件的物品。</section>
-                )
+                !rows.length && <section>沒有符合銷量條件的物品。</section>
               )}
             </div>
           </>
         )}
         <footer>
-          <p>— 表示缺少資料。收益以未四捨五入的單價計算。</p>
+          <p>
+            — 表示缺少資料。數字四捨五入至整數，計算、篩選及排序使用原始數值。
+          </p>
           <a href="https://github.com/thewakingsands/ffxiv-datamining-tc">
             繁中任務資料
           </a>{" "}
