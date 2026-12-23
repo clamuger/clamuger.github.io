@@ -2,8 +2,8 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { profit, rank, parseMarket } from "../src/market.js";
 test("missing versus zero", () => {
-  assert.equal(profit({ qty: 15, avg: 0 }), 0);
-  assert.equal(profit({ qty: 15, avg: null }), null);
+  assert.equal(profit({ qty: 15, last: 0 }), 0);
+  assert.equal(profit({ qty: 15, last: null }), null);
 });
 test("ranking", () =>
   assert.equal(
@@ -38,7 +38,7 @@ test("regional NQ fields retain fractions and zero", () => {
     hq: { recentPurchase: { region: { price: 1 } } },
   });
   assert.deepEqual(row, { avg: 2.45, low: 0, last: 23, volume: 0 });
-  assert.equal(profit({ ...row, qty: 10 }), 24.5);
+  assert.equal(profit({ ...row, qty: 10 }, "avg"), 24.5);
 });
 test("tie break, inclusive range, missing volume", () => {
   const rows = [null, 0, 3, 4].map((volume) => ({ volume, qty: 3, avg: 5 }));
@@ -95,7 +95,19 @@ test("rounded display never affects filters, profit or ordering", () => {
     }
   }
   assert.deepEqual(
-    rank(rows, "avg", "2.3", "2.5", "profit").map((r) => profit(r)),
+    rank(rows, "avg", "2.3", "2.5", "profit").map((r) => profit(r, "avg")),
     [24],
+  );
+});
+
+test("default profit uses the latest purchase without falling back to average", () => {
+  const rows = [
+    { qty: 10, avg: 100, last: 1 },
+    { qty: 2, avg: 5, last: 20 },
+    { qty: 5, avg: 999, last: null },
+  ];
+  assert.deepEqual(
+    rank(rows, undefined, "", "", "profit").map((r) => profit(r)),
+    [40, 10, null],
   );
 });

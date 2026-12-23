@@ -1,6 +1,6 @@
 # Clamuger’s FFXIV Tools
 
-[雇員最佳解](https://clamuger.github.io/#/retainer) 以繁中服全區 NQ 成交均價乘上單次最大取得量，亦可改用最低在售或最近成交單價。不計稅與時間成本。等級指雇員任務需求。日均銷量採 Universalis 的件數，缺值顯示「—」，不補零。
+[雇員最佳解](https://clamuger.github.io/#/retainer) 預設以繁中服全區 NQ 最近成交價乘上單次最大取得量，亦可改用最低在售價或全服平均價格。不計稅與時間成本。等級指雇員任務需求。日均銷量採 Universalis 的件數，缺值顯示「—」，不補零。
 
 ## 資料與使用範圍
 

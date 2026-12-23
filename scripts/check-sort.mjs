@@ -20,7 +20,7 @@ try {
           qty: [10, 2, 15][i],
           volume: v,
           low: v,
-          last: v,
+          last: [3, 50, null][i],
           avg: v,
         }));
         localStorage.setItem(
@@ -37,6 +37,24 @@ try {
   );
   assert.equal(await page.locator("html").getAttribute("data-theme"), "dark");
   const menu = page.getByLabel("排序", { exact: true });
+  const basis = page.locator("select").first();
+  const revenues = page.locator("tbody td:last-child");
+  for (const job of jobs) {
+    await page.getByRole("button", { name: job, exact: true }).click();
+    assert.equal(await basis.inputValue(), "last");
+    assert.equal(await menu.inputValue(), "profit");
+    assert.deepEqual(await revenues.allTextContents(), ["100", "30", "—"]);
+    await basis.selectOption("avg");
+    assert.deepEqual(await revenues.allTextContents(), [
+      "12,344",
+      "2,468",
+      "—",
+    ]);
+    await basis.selectOption("low");
+    await basis.selectOption("last");
+    assert.deepEqual(await revenues.allTextContents(), ["100", "30", "—"]);
+  }
+  await basis.selectOption("avg");
   for (const job of jobs) {
     await page.getByRole("button", { name: job, exact: true }).click();
     const fields = ["name", "qty", "volume", "avg", "low", "last", "profit"];
@@ -53,7 +71,16 @@ try {
         const labels = await page
           .locator("tbody td:first-child")
           .allTextContents();
-        const order = asc ? "ABC" : i < 2 ? "CBA" : "BAC";
+        const order =
+          field === "last"
+            ? asc
+              ? "BAC"
+              : "ABC"
+            : asc
+              ? "ABC"
+              : i < 2
+                ? "CBA"
+                : "BAC";
         assert.deepEqual(
           labels,
           [...order].map((c) => job + c + " (Lv.12)"),
@@ -67,7 +94,7 @@ try {
     );
     assert.deepEqual(
       await page.locator("tbody tr").first().locator("td").allTextContents(),
-      [job + "B (Lv.12)", "10", "1,234", "1,234", "1,234", "1,234", "12,344"],
+      [job + "B (Lv.12)", "10", "1,234", "1,234", "1,234", "3", "12,344"],
     );
     console.log(job, "7 columns × 2 directions passed");
   }

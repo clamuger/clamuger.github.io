@@ -1,5 +1,6 @@
 export const jobs = ["戰鬥", "採礦", "園藝", "捕魚"];
-export function profit(row, basis = "avg") {
+export const defaultBasis = "last";
+export function profit(row, basis = defaultBasis) {
   return Number.isFinite(row.qty) && Number.isFinite(row[basis])
     ? row.qty * row[basis]
     : null;

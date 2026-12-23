@@ -1,7 +1,7 @@
 import { loadItems, version } from "./ventures.js";
 import React, { useState } from "react";
 import { createRoot } from "react-dom/client";
-import { fmt, jobs, profit, rank, refresh } from "./market.js";
+import { defaultBasis, fmt, jobs, profit, rank, refresh } from "./market.js";
 import "./style.css";
 const columns = Object.entries({
   name: "物品（等級）",
@@ -46,7 +46,7 @@ function ThemeSwitch() {
 }
 function App() {
   const [job, J] = useState(jobs[0]),
-    [basis, B] = useState("avg"),
+    [basis, B] = useState(defaultBasis),
     [min, M] = useState(""),
     [max, X] = useState(""),
     [sort, setSort] = useState("profit"),
