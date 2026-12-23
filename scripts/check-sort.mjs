@@ -36,13 +36,17 @@ try {
       "#/retainer",
   );
   assert.equal(await page.locator("html").getAttribute("data-theme"), "dark");
-  const menu = page.getByLabel("排序", { exact: true });
+  const profitHeader = page.locator("th").last();
   const basis = page.locator("select").first();
   const revenues = page.locator("tbody td:last-child");
   for (const job of jobs) {
     await page.getByRole("button", { name: job, exact: true }).click();
     assert.equal(await basis.inputValue(), "last");
-    assert.equal(await menu.inputValue(), "profit");
+    assert.equal(await page.locator("select").count(), 1);
+    assert.equal(await page.getByLabel("反轉排序方向").count(), 0);
+    assert.equal(await page.locator("th button").count(), 7);
+    assert.match(await profitHeader.innerText(), /單次收益.*↓/);
+    assert.equal(await profitHeader.getAttribute("aria-sort"), "descending");
     assert.deepEqual(await revenues.allTextContents(), ["100", "30", "—"]);
     await basis.selectOption("avg");
     assert.deepEqual(await revenues.allTextContents(), [
@@ -67,7 +71,7 @@ try {
           asc ? "ascending" : "descending",
         );
         assert((await th.innerText()).includes(asc ? "↑" : "↓"));
-        assert.equal(await menu.inputValue(), field);
+        assert.equal(await page.locator('th[aria-sort="none"]').count(), 6);
         const labels = await page
           .locator("tbody td:first-child")
           .allTextContents();
@@ -87,7 +91,7 @@ try {
         );
       }
     }
-    await menu.selectOption("avg");
+    await page.locator("th button").nth(3).click();
     assert.equal(
       await page.locator("th").nth(3).getAttribute("aria-sort"),
       "descending",

@@ -178,27 +178,6 @@ function App() {
                   onChange={(e) => X(e.target.value)}
                 />
               </label>
-              <label>
-                排序{" "}
-                <select
-                  aria-label="排序"
-                  value={sort}
-                  onChange={(e) => changeSort(e.target.value)}
-                >
-                  {columns.map(([field, label]) => (
-                    <option key={field} value={field}>
-                      {label}
-                    </option>
-                  ))}
-                </select>
-              </label>
-              <button
-                type="button"
-                aria-label="反轉排序方向"
-                onClick={() => changeSort(sort)}
-              >
-                {direction === "ascending" ? "↑ 升冪" : "↓ 降冪"}
-              </button>
               <button disabled={busy} onClick={update}>
                 {busy ? status : "更新目前職業"}
               </button>
