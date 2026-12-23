@@ -20,6 +20,30 @@ function cached(j) {
     return null;
   }
 }
+function ThemeSwitch() {
+  const [theme, setTheme] = useState(document.documentElement.dataset.theme);
+  function choose(next) {
+    document.documentElement.dataset.theme = next;
+    setTheme(next);
+    try {
+      localStorage.setItem("ffxiv-theme", next);
+    } catch {}
+  }
+  return (
+    <div className="themes" role="group" aria-label="顯示模式">
+      {["dark", "light"].map((mode) => (
+        <button
+          key={mode}
+          aria-pressed={theme === mode}
+          onClick={() => choose(mode)}
+        >
+          <span aria-hidden="true">{mode === "dark" ? "☾" : "☀"}</span>{" "}
+          {mode === "dark" ? "深色" : "淺色"}
+        </button>
+      ))}
+    </div>
+  );
+}
 function App() {
   const [job, J] = useState(jobs[0]),
     [basis, B] = useState("avg"),
@@ -97,6 +121,7 @@ function App() {
         <button onClick={() => nav("retainer")}>雇員最佳解</button>
       </aside>
       <main>
+        <ThemeSwitch />
         {page === "home" ? (
           <>
             <h1>FFXIV 工具箱</h1>

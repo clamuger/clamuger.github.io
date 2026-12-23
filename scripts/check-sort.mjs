@@ -32,8 +32,10 @@ try {
     { jobs, version },
   );
   await page.goto(
-    (process.argv[2] || "https://clamuger.github.io/?v=" + Date.now()) + "#/retainer",
+    (process.argv[2] || "https://clamuger.github.io/?v=" + Date.now()) +
+      "#/retainer",
   );
+  assert.equal(await page.locator("html").getAttribute("data-theme"), "dark");
   const menu = page.getByLabel("排序", { exact: true });
   for (const job of jobs) {
     await page.getByRole("button", { name: job, exact: true }).click();
@@ -68,6 +70,64 @@ try {
       [job + "B (Lv.12)", "10", "1,234", "1,234", "1,234", "1,234", "12,344"],
     );
     console.log(job, "7 columns × 2 directions passed");
+  }
+
+  for (const width of [1280, 360]) {
+    await page.setViewportSize({ width, height: 800 });
+    for (const title of ["工具箱首頁", "雇員最佳解"]) {
+      await page.locator("aside").getByText(title).click();
+      for (const [mode, name] of [
+        ["light", "淺色"],
+        ["dark", "深色"],
+      ]) {
+        await page.getByRole("button", { name, exact: true }).click();
+        await page.reload();
+        await page
+          .getByRole("button", { name, exact: true, pressed: true })
+          .waitFor();
+        assert.equal(
+          await page.locator("html").getAttribute("data-theme"),
+          mode,
+        );
+        if (title === "雇員最佳解") await page.locator("td").first().waitFor();
+        const min = await page.evaluate(() => {
+          if (document.documentElement.scrollWidth > innerWidth)
+            throw Error("page overflow");
+          function luminance(rgb) {
+            const [r, g, b] = rgb
+              .match(/\d+/g)
+              .map((n) => n / 255)
+              .map((v) =>
+                v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4,
+              );
+            return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+          }
+          return Math.min(
+            ...Array.from(
+              document.querySelectorAll(
+                "button,input,select,td,th span,label,h1,a",
+              ),
+              (el) => {
+                let parent = el;
+                while (
+                  getComputedStyle(parent).backgroundColor ===
+                  "rgba(0, 0, 0, 0)"
+                )
+                  parent = parent.parentElement;
+                const fg = luminance(getComputedStyle(el).color),
+                  bg = luminance(getComputedStyle(parent).backgroundColor);
+                const ratio =
+                  (Math.max(fg, bg) + 0.05) / (Math.min(fg, bg) + 0.05);
+                if (ratio < 4.5)
+                  throw Error(el.outerHTML + " contrast " + ratio);
+                return ratio;
+              },
+            ),
+          );
+        });
+        console.log(title, width, mode, min);
+      }
+    }
   }
 } finally {
   await browser.close();

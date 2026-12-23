@@ -1,11 +1,27 @@
 <!doctype html>
-<html lang="zh-Hant">
+<html lang="zh-Hant" data-theme="dark">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <style>
+      :root {
+        color-scheme: dark;
+        background: #101923;
+      }
+      :root[data-theme="light"] {
+        color-scheme: light;
+        background: #f5f7fa;
+      }
+    </style>
+    <script>
+      try {
+        if (localStorage.getItem("ffxiv-theme") === "light")
+          document.documentElement.dataset.theme = "light";
+      } catch {}
+    </script>
     <title>Clamuger’s FFXIV Tools</title>
-    <script type="module" crossorigin src="/site/assets/index-yZfexSj0.js"></script>
-    <link rel="stylesheet" crossorigin href="/site/assets/index-BOP7wllh.css">
+    <script type="module" crossorigin src="/site/assets/index-BsjMoxzl.js"></script>
+    <link rel="stylesheet" crossorigin href="/site/assets/index-CxYz3rhP.css">
   </head>
   <body>
     <div id="root"></div>
