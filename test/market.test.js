@@ -111,3 +111,12 @@ test("default profit uses the latest purchase without falling back to average", 
     [40, 10, null],
   );
 });
+
+test("volume floor checks raw values, including zero and missing", () => {
+  const rows = [null, 0, 49.99, 50, 50.01].map((volume) => ({ volume }));
+  const volumes = (min) =>
+    rank(rows, "last", min, "", "volume").map((r) => r.volume);
+  assert.deepEqual(volumes("50"), [50.01, 50]);
+  assert.deepEqual(volumes("0"), [50.01, 50, 49.99, 0]);
+  assert.deepEqual(volumes(""), [50.01, 50, 49.99, 0, null]);
+});

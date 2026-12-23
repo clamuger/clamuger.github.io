@@ -27,7 +27,6 @@ export function rank(rows, basis, min, max, sort, direction = "descending") {
       const order = compare(value(a), value(b), asc, sort === "name");
       if (order) return order;
       if (sort === "profit") return compare(a.volume, b.volume, false);
-      if (sort === "name") return compare(a.level, b.level, asc);
       return 0;
     });
 }

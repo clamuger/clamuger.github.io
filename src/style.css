@@ -149,7 +149,7 @@ button:where(:hover:not([aria-pressed="true"])) {
   background: #dce9f5;
   color: #183652;
 }
-.controls > button:last-child:not([aria-pressed]),
+.search-button,
 main > button {
   background: #08695f;
   color: white;
@@ -243,7 +243,7 @@ button[aria-pressed="true"] {
   color: var(--surface);
   border-color: var(--active);
 }
-:root[data-theme="dark"] .controls > button:last-child,
+:root[data-theme="dark"] .search-button,
 :root[data-theme="dark"] main > button {
   background: #66dec6;
   color: #102831;

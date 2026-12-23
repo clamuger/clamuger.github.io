@@ -18,7 +18,7 @@ try {
           name: job + ["B", "A", "C"][i],
           level: 12,
           qty: [10, 2, 15][i],
-          volume: v,
+          volume: [50, 49.99, null][i],
           low: v,
           last: [3, 50, null][i],
           avg: v,
@@ -36,6 +36,21 @@ try {
       "#/retainer",
   );
   assert.equal(await page.locator("html").getAttribute("data-theme"), "dark");
+  const floor = page.getByRole("spinbutton").first();
+  await page.getByRole("button", { name: "搜尋", exact: true }).waitFor();
+  await page.getByRole("button", { name: "物品", exact: true }).waitFor();
+  assert.equal(await floor.inputValue(), "50");
+  for (const job of jobs) {
+    await page.getByRole("button", { name: job, exact: true }).click();
+    assert.deepEqual(
+      await page.locator("tbody td:first-child").allTextContents(),
+      [job + "B"],
+    );
+  }
+  await floor.fill("0");
+  assert.equal(await page.locator("tbody tr").count(), 2);
+  await floor.fill("");
+  assert.equal(await page.locator("tbody tr").count(), 3);
   const profitHeader = page.locator("th").last();
   const basis = page.locator("select").first();
   const revenues = page.locator("tbody td:last-child");
@@ -87,7 +102,7 @@ try {
                 : "BAC";
         assert.deepEqual(
           labels,
-          [...order].map((c) => job + c + " (Lv.12)"),
+          [...order].map((c) => job + c),
         );
       }
     }
@@ -98,7 +113,7 @@ try {
     );
     assert.deepEqual(
       await page.locator("tbody tr").first().locator("td").allTextContents(),
-      [job + "B (Lv.12)", "10", "1,234", "1,234", "1,234", "3", "12,344"],
+      [job + "B", "10", "50", "1,234", "1,234", "3", "12,344"],
     );
     console.log(job, "7 columns × 2 directions passed");
   }
@@ -120,7 +135,36 @@ try {
           await page.locator("html").getAttribute("data-theme"),
           mode,
         );
-        if (title === "雇員最佳解") await page.locator("td").first().waitFor();
+        if (title === "雇員最佳解") {
+          for (const selected of jobs) {
+            await page
+              .getByRole("button", { name: selected, exact: true })
+              .click();
+            await page.mouse.move(0, 0);
+            const buttons = await page
+              .locator(".controls button[aria-pressed]")
+              .evaluateAll((elements) =>
+                elements.map((el) => ({
+                  name: el.textContent,
+                  pressed: el.ariaPressed,
+                  color: getComputedStyle(el).backgroundColor,
+                })),
+              );
+            assert.deepEqual(
+              buttons.filter((b) => b.pressed === "true").map((b) => b.name),
+              [selected],
+            );
+            const inactive = new Set(
+              buttons.filter((b) => b.name !== selected).map((b) => b.color),
+            );
+            assert.equal(inactive.size, 1);
+            assert(
+              !inactive.has(buttons.find((b) => b.name === selected).color),
+            );
+          }
+          assert.equal(await floor.inputValue(), "50");
+          assert.equal(await page.locator("tbody tr").count(), 1);
+        }
         const min = await page.evaluate(() => {
           if (document.documentElement.scrollWidth > innerWidth)
             throw Error("page overflow");

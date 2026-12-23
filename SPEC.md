@@ -4,8 +4,8 @@
 - React + Vite, GitHub Pages, independent implementation.
 - Four tabs: 戰鬥、採礦、園藝、捕魚. All levels; maximum venture quantity.
 - Traditional Chinese regional market; no Titan-only columns.
-- Columns: item name and level, quantity, daily sales, regional average price, minimum listing, recent purchase, revenue per venture.
-- Revenue = quantity × selected price (default recent purchase); sort descending, tie-break daily sales. Allow volume sorting and min/max volume filters.
+- Columns: item name, quantity, daily sales, regional average price, minimum listing, recent purchase, revenue per venture.
+- Revenue = quantity × selected price (default recent purchase); sort descending, tie-break daily sales. Allow volume sorting and min/max volume filters (default minimum 50).
 - Manual refresh only for active profession; per-profession cache; show timestamp and stale/error state; distinguish missing from zero.
 - Validate Universalis field semantics and region identifier before production. Validate independently sourced game data and reuse terms before publishing.
 - No tax/time weighting. No invented market or quantity data.

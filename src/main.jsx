@@ -4,7 +4,7 @@ import { createRoot } from "react-dom/client";
 import { defaultBasis, fmt, jobs, profit, rank, refresh } from "./market.js";
 import "./style.css";
 const columns = Object.entries({
-  name: "物品（等級）",
+  name: "物品",
   qty: "採集量",
   volume: "日均銷量",
   avg: "全服平均價格",
@@ -47,7 +47,7 @@ function ThemeSwitch() {
 function App() {
   const [job, J] = useState(jobs[0]),
     [basis, B] = useState(defaultBasis),
-    [min, M] = useState(""),
+    [min, M] = useState("50"),
     [max, X] = useState(""),
     [sort, setSort] = useState("profit"),
     [direction, setDirection] = useState("descending"),
@@ -178,8 +178,12 @@ function App() {
                   onChange={(e) => X(e.target.value)}
                 />
               </label>
-              <button disabled={busy} onClick={update}>
-                {busy ? status : "更新目前職業"}
+              <button
+                className="search-button"
+                disabled={busy}
+                onClick={update}
+              >
+                {busy ? status : "搜尋"}
               </button>
             </div>
             <p aria-live="polite">
@@ -191,7 +195,7 @@ function App() {
               <strong>快取已超過 1 小時，請手動更新。</strong>
             )}
             {failed > 0 && (
-              <p role="alert">{failed} 項查價失敗，已標示於表內。</p>
+              <p role="alert">{failed} 項查價失敗，無法取得行情。</p>
             )}
             {Number(min) > Number(max) && max !== "" && (
               <p role="alert">上限不可低於下限</p>
@@ -224,9 +228,8 @@ function App() {
                 <tbody>
                   {rows.map((r) => (
                     <tr key={r.id}>
-                      <td>
+                      <td title={r.failed ? "查價失敗" : undefined}>
                         {r.name}
-                        {r.failed ? "（查價失敗）" : ""} (Lv.{fmt(r.level)})
                       </td>
                       {[
                         r.qty,
@@ -245,8 +248,8 @@ function App() {
               {!current ? (
                 <section>
                   <h3>更新{job}行情</h3>
-                  按「更新目前職業」查詢全服價格。首次使用會從 GitHub 讀取約 18
-                  MB 的繁中資料，之後優先使用本機快取。
+                  按「搜尋」查詢全服價格。首次使用會從 GitHub 讀取約 18 MB
+                  的繁中資料，之後優先使用本機快取。
                 </section>
               ) : (
                 !rows.length && <section>沒有符合銷量條件的物品。</section>
