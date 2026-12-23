@@ -15,3 +15,26 @@ for (const key of ["avg", "low", "last", "volume"])
     rows.some((r) => Number.isFinite(r[key])),
     key,
   );
+
+import { read } from "../src/ventures.js";
+import { maps } from "../src/maps.js";
+const names = new Map();
+await read("Item", (r) => {
+  if (/^陳舊的地圖G\d+$/.test(r[10])) names.set(+r[0], r[10]);
+});
+for (const item of maps)
+  assert.equal(names.get(item.id), item.name.replace(" ", ""));
+const prices = await refresh(maps);
+console.table(prices);
+assert.equal(prices.length, 18);
+for (const row of prices) {
+  assert(!row.failed, row.name);
+  const missing = ["volume", "avg", "low", "last"].filter(
+    (k) => row[k] == null,
+  );
+  if (missing.length)
+    console.log(
+      "::notice::" + row.name + " " + row.id + " missing " + missing.join(","),
+    );
+}
+assert(prices.some((r) => r.last != null));

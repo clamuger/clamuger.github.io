@@ -14,3 +14,9 @@
 使用 Node.js 22 以上。執行 `npm ci`、`npm run dev`。修改 src 下原始碼，執行 `npm test` 和 `npm run build`。另以 `node scripts/verify.mjs` 實測完整任務資料與四項市場樣本，需要連線 GitHub 和 Universalis。
 
 GitHub Pages 從 main 根目錄發布。將建置產生的 index.html 和 site/ 一起提交。GitHub Actions 會重新建置、驗證市場串接，並在 main 比對公開網站 HTML、JS 與 CSS。
+
+## [藏寶圖](https://clamuger.github.io/#/maps)
+
+按「搜尋」查詢繁中服全區 NQ 行情。預設依 G1～G18 排列，保留零銷量和缺值，沒有雇員銷量門檻。未搜尋時顯示本機快取或空行情。手機可左右滑動表格。
+
+物品 ID 見 [src/maps.js](src/maps.js)。CI 逐級核對固定版 Item.csv 的名稱及 ID，並檢查 Universalis 聚合回應。部署後以瀏覽器比對 18 列實際回應及顯示值。行情由社群上傳，查詢時間不代表各伺服器最後更新時間。

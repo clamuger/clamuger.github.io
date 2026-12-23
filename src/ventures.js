@@ -7,7 +7,7 @@ const hashes = {
   RetainerTaskNormal:
     "d1f774420858bbc31d340d05f7adff65c8c746d83ca76e797521490a13d6adae",
 };
-async function read(sheet, visit) {
+export async function read(sheet, visit) {
   const res = await fetch(
     "https://raw.githubusercontent.com/thewakingsands/ffxiv-datamining-tc/" +
       version +

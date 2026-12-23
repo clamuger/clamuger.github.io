@@ -1,3 +1,4 @@
+import { maps, mapRows } from "./maps.js";
 import { loadItems, version } from "./ventures.js";
 import React, { useState } from "react";
 import { createRoot } from "react-dom/client";
@@ -44,35 +45,15 @@ function ThemeSwitch() {
     </div>
   );
 }
-function App() {
-  const [job, J] = useState(jobs[0]),
-    [basis, B] = useState(defaultBasis),
-    [min, M] = useState("50"),
-    [max, X] = useState(""),
-    [sort, setSort] = useState("profit"),
-    [direction, setDirection] = useState("descending"),
-    [busy, U] = useState(false),
-    [error, E] = useState(""),
-    [cache, C] = useState(() =>
-      Object.fromEntries(jobs.map((j) => [j, cached(j)])),
-    );
-  const [page, P] = useState(
-    location.hash === "#/retainer" ? "retainer" : "home",
+
+function route() {
+  return (
+    { "#/retainer": "retainer", "#/maps": "maps" }[location.hash] ?? "home"
   );
-  const current = cache[job];
-  const [status, setStatus] = useState("");
-  const [now, tick] = useState(Date.now);
-  React.useEffect(() => {
-    const timer = setInterval(() => tick(Date.now()), 30000);
-    const sync = () => P(location.hash === "#/retainer" ? "retainer" : "home");
-    window.addEventListener("hashchange", sync);
-    return () => {
-      clearInterval(timer);
-      window.removeEventListener("hashchange", sync);
-    };
-  }, []);
-  const failed = current?.rows.filter((x) => x.failed).length;
-  const rows = rank(current?.rows ?? [], basis, min, max, sort, direction);
+}
+function useSorting(initial, order) {
+  const [sort, setSort] = useState(initial);
+  const [direction, setDirection] = useState(order);
   function changeSort(field) {
     setDirection(
       field === sort
@@ -85,6 +66,151 @@ function App() {
     );
     setSort(field);
   }
+
+  return { sort, direction, changeSort };
+}
+function MarketTable({ fields, rows, basis, sort, direction, changeSort }) {
+  return (
+    <table>
+      <thead>
+        <tr>
+          {fields.map(([field, label]) => (
+            <th
+              key={field}
+              scope="col"
+              aria-sort={field === sort ? direction : "none"}
+            >
+              <button type="button" onClick={() => changeSort(field)}>
+                {label}{" "}
+                <span aria-hidden="true">
+                  {field !== sort ? "↕" : direction === "ascending" ? "↑" : "↓"}
+                </span>
+              </button>
+            </th>
+          ))}
+        </tr>
+      </thead>
+      <tbody>
+        {rows.map((r) => (
+          <tr key={r.id}>
+            <td title={r.failed ? "查價失敗" : undefined}>{r.name}</td>
+            {fields.slice(1).map(([field]) => (
+              <td key={field}>
+                {fmt(field === "profit" ? profit(r, basis) : r[field])}
+              </td>
+            ))}
+          </tr>
+        ))}
+      </tbody>
+    </table>
+  );
+}
+const mapFields = columns.filter(
+  ([field]) => field !== "qty" && field !== "profit",
+);
+const mapKey = "treasure-maps-v1";
+function readMaps() {
+  try {
+    const entry = JSON.parse(localStorage.getItem(mapKey));
+    if (
+      Array.isArray(entry?.rows) &&
+      entry.rows.every((r) => Number.isInteger(r?.id)) &&
+      Number.isFinite(Date.parse(entry.time))
+    )
+      return entry;
+  } catch {}
+  return null;
+}
+function TreasureMaps({ now }) {
+  const [entry, setEntry] = useState(readMaps);
+  const [status, setStatus] = useState("");
+  const [error, setError] = useState("");
+  const sorting = useSorting("name", "ascending");
+  const rows = rank(
+    mapRows(entry?.rows),
+    null,
+    "",
+    "",
+    sorting.sort,
+    sorting.direction,
+  );
+  async function search() {
+    setStatus("確認繁中服…");
+    setError("");
+    try {
+      const rows = await refresh(maps, setStatus, { allowMissing: true });
+      const next = { rows, time: new Date().toISOString() };
+      setEntry(next);
+      try {
+        localStorage.setItem(mapKey, JSON.stringify(next));
+      } catch {
+        setError("已更新，本機快取無法儲存。");
+      }
+    } catch (e) {
+      setError("搜尋失敗，保留原有資料。" + e.message);
+    } finally {
+      setStatus("");
+    }
+  }
+  return (
+    <>
+      <h1>藏寶圖</h1>
+      <p>繁中服全服市場 · 陳舊的地圖 G1～G18</p>
+      <div className="controls">
+        <button className="search-button" disabled={!!status} onClick={search}>
+          {status || "搜尋"}
+        </button>
+        <span aria-live="polite">
+          {entry
+            ? "更新時間：" + new Date(entry.time).toLocaleString()
+            : "按「搜尋」取得最新行情"}
+        </span>
+      </div>
+      {entry && now - Date.parse(entry.time) > 3600000 && (
+        <strong>快取已超過 1 小時，請手動更新。</strong>
+      )}
+      {error && <p role="alert">{error}</p>}
+      {rows.some((r) => r.failed) && (
+        <p role="alert">部分地圖查無行情，已用 — 標示。</p>
+      )}
+      <div
+        className="table maps"
+        tabIndex={0}
+        role="region"
+        aria-label="藏寶圖行情"
+      >
+        <MarketTable rows={rows} fields={mapFields} {...sorting} />
+      </div>
+    </>
+  );
+}
+function App() {
+  const [job, J] = useState(jobs[0]),
+    [basis, B] = useState(defaultBasis),
+    [min, M] = useState("50"),
+    [max, X] = useState(""),
+    [busy, U] = useState(false),
+    [error, E] = useState(""),
+    [cache, C] = useState(() =>
+      Object.fromEntries(jobs.map((j) => [j, cached(j)])),
+    );
+  const [page, P] = useState(route);
+  const sorting = useSorting("profit", "descending");
+  const { sort, direction } = sorting;
+  const current = cache[job];
+  const [status, setStatus] = useState("");
+  const [now, tick] = useState(Date.now);
+  React.useEffect(() => {
+    const timer = setInterval(() => tick(Date.now()), 30000);
+    const sync = () => P(route());
+    window.addEventListener("hashchange", sync);
+    return () => {
+      clearInterval(timer);
+      window.removeEventListener("hashchange", sync);
+    };
+  }, []);
+  const failed = current?.rows.filter((x) => x.failed).length;
+  const rows = rank(current?.rows ?? [], basis, min, max, sort, direction);
   async function update() {
     U(true);
     E("");
@@ -119,6 +245,7 @@ function App() {
         </h2>
         <button onClick={() => nav("home")}>工具箱首頁</button>
         <button onClick={() => nav("retainer")}>雇員最佳解</button>
+        <button onClick={() => nav("maps")}>藏寶圖</button>
       </aside>
       <main>
         <ThemeSwitch />
@@ -127,7 +254,11 @@ function App() {
             <h1>FFXIV 工具箱</h1>
             <p>比較四種雇員任務的繁中服收益與銷量。</p>
             <button onClick={() => nav("retainer")}>雇員最佳解 →</button>
+            <p>查看 G1～G18 藏寶圖的繁中服行情。</p>
+            <button onClick={() => nav("maps")}>藏寶圖 →</button>
           </>
+        ) : page === "maps" ? (
+          <TreasureMaps now={now} />
         ) : (
           <>
             <h1>雇員最佳解</h1>
@@ -202,49 +333,12 @@ function App() {
             )}
             {error && <p role="alert">{error}</p>}
             <div className="table">
-              <table>
-                <thead>
-                  <tr>
-                    {columns.map(([field, label]) => (
-                      <th
-                        key={field}
-                        scope="col"
-                        aria-sort={field === sort ? direction : "none"}
-                      >
-                        <button type="button" onClick={() => changeSort(field)}>
-                          {label}{" "}
-                          <span aria-hidden="true">
-                            {field !== sort
-                              ? "↕"
-                              : direction === "ascending"
-                                ? "↑"
-                                : "↓"}
-                          </span>
-                        </button>
-                      </th>
-                    ))}
-                  </tr>
-                </thead>
-                <tbody>
-                  {rows.map((r) => (
-                    <tr key={r.id}>
-                      <td title={r.failed ? "查價失敗" : undefined}>
-                        {r.name}
-                      </td>
-                      {[
-                        r.qty,
-                        r.volume,
-                        r.avg,
-                        r.low,
-                        r.last,
-                        profit(r, basis),
-                      ].map((v, i) => (
-                        <td key={i}>{fmt(v)}</td>
-                      ))}
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
+              <MarketTable
+                rows={rows}
+                fields={columns}
+                basis={basis}
+                {...sorting}
+              />
               {!current ? (
                 <section>
                   <h3>更新{job}行情</h3>
@@ -262,7 +356,7 @@ function App() {
             — 表示缺少資料。數字四捨五入至整數，計算、篩選及排序使用原始數值。
           </p>
           <a href="https://github.com/thewakingsands/ffxiv-datamining-tc">
-            繁中任務資料
+            繁中遊戲資料
           </a>{" "}
           · © SQUARE ENIX CO., LTD. All Rights Reserved.
           <br />

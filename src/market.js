@@ -49,7 +49,11 @@ async function get(path) {
   if (!res.ok) throw Error("Universalis HTTP " + res.status);
   return res.json();
 }
-export async function refresh(items, progress = () => {}) {
+export async function refresh(
+  items,
+  progress = () => {},
+  { allowMissing = false } = {},
+) {
   const dcs = await get("data-centers");
   const region = dcs.find(
     (dc) =>
@@ -73,9 +77,9 @@ export async function refresh(items, progress = () => {}) {
     const map = new Map(data.results.map((x) => [x.itemId, x]));
     for (const x of batch) {
       const row = map.get(x.id);
-      if (!row?.nq && !data.failedItems?.includes(x.id))
+      if (!allowMissing && !row?.nq && !data.failedItems?.includes(x.id))
         throw Error("市場回應不完整");
-      result.push({ ...x, ...parseMarket(row ?? {}), failed: !row });
+      result.push({ ...x, ...parseMarket(row ?? {}), failed: !row?.nq });
     }
   }
   if (result.every((x) => x.failed)) throw Error("查無可用市場回應");

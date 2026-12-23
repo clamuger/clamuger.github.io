@@ -31,3 +31,5 @@ jobs:
           exit 1
       - run: node scripts/check-sort.mjs
         if: github.ref == 'refs/heads/main'
+      - run: node scripts/check-maps.mjs
+        if: github.ref == 'refs/heads/main'

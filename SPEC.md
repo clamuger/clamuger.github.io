@@ -11,3 +11,8 @@
 - No tax/time weighting. No invented market or quantity data.
 - Credit inspiration: https://beherw.github.io/FFXIV_Market/ ; market source https://universalis.app/.
 - Other tools are future scope.
+
+## 藏寶圖 (#/maps)
+- Home and primary navigation link to G1–G18, sorted numerically on load.
+- Keep all 18 rows with independent manual search and cache. No venture filters.
+- Sortable item, regional daily volume, mean sale, lowest listing and latest sale columns. Missing values are displayed as —.
