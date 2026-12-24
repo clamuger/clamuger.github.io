@@ -1,5 +1,7 @@
 # Clamuger's FFXIV Tools
 
+全站僅使用深色模式。
+
 ## V1: 雇員最佳解
 - React + Vite, GitHub Pages, independent implementation.
 - Four tabs: 戰鬥、採礦、園藝、捕魚. All levels; maximum venture quantity.
@@ -14,5 +16,9 @@
 
 ## 藏寶圖 (#/maps)
 - Home and primary navigation link to G1–G18, sorted by raw daily volume descending, grade ascending on ties, missing last.
-- Keep all 18 rows with automatic refresh on entry, shared in-flight request and independent cache. No venture filters.
+- Keep all 18 rows with automatic refresh on entry, manual 更新 button, shared in-flight request and independent cache. No venture filters.
 - Sortable item, regional daily volume, mean sale, lowest listing and latest sale columns. Missing values are displayed as —.
+
+## 待辦
+
+- [ ] 幣值轉換

@@ -1,3 +1,4 @@
+import { assertDarkOnly } from "./check-theme.mjs";
 import { chromium } from "playwright-core";
 import assert from "node:assert/strict";
 import { version } from "../src/ventures.js";
@@ -35,7 +36,7 @@ try {
     (process.argv[2] || "https://clamuger.github.io/?v=" + Date.now()) +
       "#/retainer",
   );
-  assert.equal(await page.locator("html").getAttribute("data-theme"), "dark");
+  await assertDarkOnly(page);
   const floor = page.getByRole("spinbutton").first();
   await page.getByRole("button", { name: "搜尋", exact: true }).waitFor();
   await page.getByRole("button", { name: "物品", exact: true }).waitFor();
@@ -122,86 +123,71 @@ try {
     await page.setViewportSize({ width, height: 800 });
     for (const title of ["工具箱首頁", "雇員最佳解"]) {
       await page.locator("aside").getByText(title).click();
-      for (const [mode, name] of [
-        ["light", "淺色"],
-        ["dark", "深色"],
-      ]) {
-        await page.getByRole("button", { name, exact: true }).click();
-        await page.reload();
-        await page
-          .getByRole("button", { name, exact: true, pressed: true })
-          .waitFor();
-        assert.equal(
-          await page.locator("html").getAttribute("data-theme"),
-          mode,
-        );
-        if (title === "雇員最佳解") {
-          for (const selected of jobs) {
-            await page
-              .getByRole("button", { name: selected, exact: true })
-              .click();
-            await page.mouse.move(0, 0);
-            const buttons = await page
-              .locator(".controls button[aria-pressed]")
-              .evaluateAll((elements) =>
-                elements.map((el) => ({
-                  name: el.textContent,
-                  pressed: el.ariaPressed,
-                  color: getComputedStyle(el).backgroundColor,
-                })),
-              );
-            assert.deepEqual(
-              buttons.filter((b) => b.pressed === "true").map((b) => b.name),
-              [selected],
+      await page.evaluate(() => localStorage.setItem("ffxiv-theme", "light"));
+      await page.reload();
+      await assertDarkOnly(page);
+      if (title === "雇員最佳解") {
+        for (const selected of jobs) {
+          await page
+            .getByRole("button", { name: selected, exact: true })
+            .click();
+          await page.mouse.move(0, 0);
+          const buttons = await page
+            .locator(".controls button[aria-pressed]")
+            .evaluateAll((elements) =>
+              elements.map((el) => ({
+                name: el.textContent,
+                pressed: el.ariaPressed,
+                color: getComputedStyle(el).backgroundColor,
+              })),
             );
-            const inactive = new Set(
-              buttons.filter((b) => b.name !== selected).map((b) => b.color),
-            );
-            assert.equal(inactive.size, 1);
-            assert(
-              !inactive.has(buttons.find((b) => b.name === selected).color),
-            );
-          }
-          assert.equal(await floor.inputValue(), "50");
-          assert.equal(await page.locator("tbody tr").count(), 1);
-        }
-        const min = await page.evaluate(() => {
-          if (document.documentElement.scrollWidth > innerWidth)
-            throw Error("page overflow");
-          function luminance(rgb) {
-            const [r, g, b] = rgb
-              .match(/\d+/g)
-              .map((n) => n / 255)
-              .map((v) =>
-                v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4,
-              );
-            return 0.2126 * r + 0.7152 * g + 0.0722 * b;
-          }
-          return Math.min(
-            ...Array.from(
-              document.querySelectorAll(
-                "button,input,select,td,th span,label,h1,a",
-              ),
-              (el) => {
-                let parent = el;
-                while (
-                  getComputedStyle(parent).backgroundColor ===
-                  "rgba(0, 0, 0, 0)"
-                )
-                  parent = parent.parentElement;
-                const fg = luminance(getComputedStyle(el).color),
-                  bg = luminance(getComputedStyle(parent).backgroundColor);
-                const ratio =
-                  (Math.max(fg, bg) + 0.05) / (Math.min(fg, bg) + 0.05);
-                if (ratio < 4.5)
-                  throw Error(el.outerHTML + " contrast " + ratio);
-                return ratio;
-              },
-            ),
+          assert.deepEqual(
+            buttons.filter((b) => b.pressed === "true").map((b) => b.name),
+            [selected],
           );
-        });
-        console.log(title, width, mode, min);
+          const inactive = new Set(
+            buttons.filter((b) => b.name !== selected).map((b) => b.color),
+          );
+          assert.equal(inactive.size, 1);
+          assert(!inactive.has(buttons.find((b) => b.name === selected).color));
+        }
+        assert.equal(await floor.inputValue(), "50");
+        assert.equal(await page.locator("tbody tr").count(), 1);
       }
+      const min = await page.evaluate(() => {
+        if (document.documentElement.scrollWidth > innerWidth)
+          throw Error("page overflow");
+        function luminance(rgb) {
+          const [r, g, b] = rgb
+            .match(/\d+/g)
+            .map((n) => n / 255)
+            .map((v) =>
+              v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4,
+            );
+          return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+        }
+        return Math.min(
+          ...Array.from(
+            document.querySelectorAll(
+              "button,input,select,td,th span,label,h1,a",
+            ),
+            (el) => {
+              let parent = el;
+              while (
+                getComputedStyle(parent).backgroundColor === "rgba(0, 0, 0, 0)"
+              )
+                parent = parent.parentElement;
+              const fg = luminance(getComputedStyle(el).color),
+                bg = luminance(getComputedStyle(parent).backgroundColor);
+              const ratio =
+                (Math.max(fg, bg) + 0.05) / (Math.min(fg, bg) + 0.05);
+              if (ratio < 4.5) throw Error(el.outerHTML + " contrast " + ratio);
+              return ratio;
+            },
+          ),
+        );
+      });
+      console.log(title, width, min);
     }
   }
 } finally {

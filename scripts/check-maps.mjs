@@ -1,3 +1,4 @@
+import { assertDarkOnly } from "./check-theme.mjs";
 import { chromium } from "playwright-core";
 import assert from "node:assert/strict";
 import { maps } from "../src/maps.js";
@@ -57,7 +58,8 @@ try {
     await p.locator("main").getByText("藏寶圖 →").click();
     await p.locator("tbody tr").nth(17).waitFor();
     await p.getByText(/正在取得最新行情|更新中…/).waitFor();
-    assert.equal(await p.locator(".search-button").count(), 0);
+    const update = p.getByRole("button", { name: "更新", exact: true });
+    assert(await update.isDisabled());
     assert.doesNotMatch(await p.locator("main").innerText(), /搜尋|手動更新/);
     assert.equal(
       await p
@@ -91,33 +93,31 @@ try {
     const header = p.locator("th").nth(1);
     assert.equal(await header.getAttribute("aria-sort"), "descending");
     assert.match(await header.innerText(), /日均銷量.*↓/);
-    for (const mode of ["淺色", "深色"]) {
-      await p.getByRole("button", { name: mode }).click();
-      assert(
-        await p.evaluate(
-          () => document.documentElement.scrollWidth <= innerWidth,
-        ),
-      );
-      for (let i = 0; i < 5; i++) {
-        const th = p.locator("th").nth(i);
-        const firstAsc = i === 0;
-        for (const asc of [firstAsc, !firstAsc]) {
-          await th.getByRole("button").click();
-          assert.equal(
-            await th.getAttribute("aria-sort"),
-            asc ? "ascending" : "descending",
-          );
-          const order = maps.slice(0, i ? 17 : 18).map((x) => x.name);
-          if (!asc) order.reverse();
-          if (i) order.push(maps[17].name);
-          assert.deepEqual(
-            await names.allTextContents(),
-            i === 1 ? byVolume(asc) : order,
-          );
-        }
+    await assertDarkOnly(p);
+    assert(
+      await p.evaluate(
+        () => document.documentElement.scrollWidth <= innerWidth,
+      ),
+    );
+    for (let i = 0; i < 5; i++) {
+      const th = p.locator("th").nth(i);
+      const firstAsc = i === 0;
+      for (const asc of [firstAsc, !firstAsc]) {
+        await th.getByRole("button").click();
+        assert.equal(
+          await th.getAttribute("aria-sort"),
+          asc ? "ascending" : "descending",
+        );
+        const order = maps.slice(0, i ? 17 : 18).map((x) => x.name);
+        if (!asc) order.reverse();
+        if (i) order.push(maps[17].name);
+        assert.deepEqual(
+          await names.allTextContents(),
+          i === 1 ? byVolume(asc) : order,
+        );
       }
-      assert.equal(calls, 2);
     }
+    assert.equal(calls, 2);
     const latest = p.locator("tbody tr").first().locator("td").last();
     gate = pause();
     await p.reload();
@@ -149,6 +149,30 @@ try {
     );
     assert.equal(await latest.innerText(), "118");
     assert.equal(calls, 6);
+    fail = false;
+    gate = pause();
+    await p.locator("th button").first().click();
+    await update.click();
+    await p.getByText(/更新中…/).waitFor();
+    assert(await update.isDisabled());
+    assert.equal(await latest.innerText(), "102");
+    gate.resolve();
+    await p.getByText(/更新中…/).waitFor({ state: "hidden" });
+    assert.equal(await latest.innerText(), "106");
+    assert.equal(await p.getByText(/行情更新失敗/).count(), 0);
+    assert.deepEqual(
+      await names.allTextContents(),
+      maps.map((x) => x.name),
+    );
+    assert.equal(calls, 8);
+    assert(await update.isEnabled());
+    await update.click();
+    await p
+      .locator("tbody tr")
+      .first()
+      .getByText("108", { exact: true })
+      .waitFor();
+    assert.equal(calls, 10);
     console.log(width, "map tests passed");
     await p.close();
   }
@@ -177,7 +201,10 @@ try {
       await p.locator("th").nth(1).getAttribute("aria-sort"),
       "descending",
     );
-    assert.equal(await p.locator(".search-button").count(), 0);
+    assert(
+      await p.getByRole("button", { name: "更新", exact: true }).isEnabled(),
+    );
+    await assertDarkOnly(p);
     for (const [index, item] of expected.entries()) {
       const q = results.find((x) => x.itemId === item.id).nq;
       const values = [

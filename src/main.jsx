@@ -21,31 +21,6 @@ function cached(j) {
     return null;
   }
 }
-function ThemeSwitch() {
-  const [theme, setTheme] = useState(document.documentElement.dataset.theme);
-  function choose(next) {
-    document.documentElement.dataset.theme = next;
-    setTheme(next);
-    try {
-      localStorage.setItem("ffxiv-theme", next);
-    } catch {}
-  }
-  return (
-    <div className="themes" role="group" aria-label="顯示模式">
-      {["dark", "light"].map((mode) => (
-        <button
-          key={mode}
-          aria-pressed={theme === mode}
-          onClick={() => choose(mode)}
-        >
-          <span aria-hidden="true">{mode === "dark" ? "☾" : "☀"}</span>{" "}
-          {mode === "dark" ? "深色" : "淺色"}
-        </button>
-      ))}
-    </div>
-  );
-}
-
 function route() {
   return (
     { "#/retainer": "retainer", "#/maps": "maps" }[location.hash] ?? "home"
@@ -154,32 +129,40 @@ function TreasureMaps({ now }) {
     sorting.sort,
     sorting.direction,
   );
-  React.useEffect(() => {
-    let active = true;
-    fetchMaps()
-      .then(({ entry, warning }) => {
-        if (!active) return;
-        setEntry(entry);
-        setError(warning);
-      })
-      .catch((e) => {
-        if (active) setError("行情更新失敗。" + e.message);
-      })
-      .finally(() => {
-        if (active) setLoading(false);
-      });
-    return () => {
-      active = false;
-    };
+  const updateMaps = React.useCallback(async () => {
+    setLoading(true);
+    setError("");
+    try {
+      const { entry, warning } = await fetchMaps();
+      setEntry(entry);
+      setError(warning);
+    } catch (e) {
+      setError("行情更新失敗。" + e.message);
+    } finally {
+      setLoading(false);
+    }
   }, []);
+  React.useEffect(() => {
+    void updateMaps();
+  }, [updateMaps]);
   return (
     <>
       <h1>藏寶圖</h1>
       <p>繁中服全服市場 · 陳舊的地圖 G1～G18</p>
-      <p aria-live="polite">
-        {entry && "更新時間：" + new Date(entry.time).toLocaleString()}
-        {loading && (entry ? " · 更新中…" : "正在取得最新行情")}
-      </p>
+      <div className="controls">
+        <button
+          type="button"
+          className="search-button"
+          disabled={loading}
+          onClick={updateMaps}
+        >
+          更新
+        </button>
+        <span aria-live="polite">
+          {entry && "更新時間：" + new Date(entry.time).toLocaleString()}
+          {loading && (entry ? " · 更新中…" : "正在取得最新行情")}
+        </span>
+      </div>
       {!loading && entry && now - Date.parse(entry.time) > 3600000 && (
         <strong>快取已超過 1 小時。</strong>
       )}
@@ -262,7 +245,6 @@ function App() {
         <button onClick={() => nav("maps")}>藏寶圖</button>
       </aside>
       <main>
-        <ThemeSwitch />
         {page === "home" ? (
           <>
             <h1>FFXIV 工具箱</h1>
