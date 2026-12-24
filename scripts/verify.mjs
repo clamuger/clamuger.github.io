@@ -18,10 +18,12 @@ for (const key of ["avg", "low", "last", "volume"])
 
 import { read } from "../src/ventures.js";
 import { maps } from "../src/maps.js";
+import { materia } from "../src/materia.js";
 const names = new Map();
 await read("Item", (r) => {
-  if (/^陳舊的地圖G\d+$/.test(r[10])) names.set(+r[0], r[10]);
+  if (/^陳舊的地圖G\d+$|魔晶石.*型$/.test(r[10])) names.set(+r[0], r[10]);
 });
+for (const item of materia) assert.equal(names.get(item.id), item.name);
 for (const item of maps)
   assert.equal(names.get(item.id), item.name.replace(" ", ""));
 const prices = await refresh(maps);

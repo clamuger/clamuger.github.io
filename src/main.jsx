@@ -1,3 +1,4 @@
+import { materia, grades, materiaRows } from "./materia.js";
 import { maps, mapRows } from "./maps.js";
 import { loadItems, version } from "./ventures.js";
 import React, { useState } from "react";
@@ -23,7 +24,7 @@ function cached(j) {
 }
 function route() {
   return (
-    { "#/retainer": "retainer", "#/maps": "maps" }[location.hash] ?? "home"
+    { "#/retainer": "retainer", "#/maps": "maps", "#/materia": "materia" }[location.hash] ?? "home"
   );
 }
 function useSorting(initial, order) {
@@ -92,7 +93,7 @@ function MarketTable({ fields, rows, basis, sort, direction, changeSort }) {
         {rows.map((r) => (
           <tr key={r.id}>
             <td title={r.failed ? "查價失敗" : undefined}>
-              {fields === columns ? (
+              {fields === columns || r.grade ? (
                 <CopyName key={r.name} name={r.name} />
               ) : (
                 r.name
@@ -112,10 +113,13 @@ function MarketTable({ fields, rows, basis, sort, direction, changeSort }) {
 const mapFields = columns.filter(
   ([field]) => field !== "qty" && field !== "profit",
 );
-const mapKey = "treasure-maps-v1";
-function readMaps() {
+const boards = {
+  maps: { key: "treasure-maps-v1", items: maps, title: "藏寶圖", subtitle: "陳舊的地圖 G1～G18" },
+  materia: { key: "materia-v1", items: materia, title: "魔晶石", subtitle: "戰鬥與能工巧匠 · 壹型～拾貳型" },
+};
+function readBoard(key) {
   try {
-    const entry = JSON.parse(localStorage.getItem(mapKey));
+    const entry = JSON.parse(localStorage.getItem(key));
     if (
       Array.isArray(entry?.rows) &&
       entry.rows.every((r) => Number.isInteger(r?.id)) &&
@@ -126,43 +130,48 @@ function readMaps() {
   return null;
 }
 // Reuse a pending request if the user leaves and returns before it settles.
-let pendingMaps;
-function fetchMaps() {
-  pendingMaps ??= refresh(maps, undefined, { allowMissing: true })
+const pendingBoards = new Map();
+function fetchBoard({ key, items }) {
+  if (pendingBoards.has(key)) return pendingBoards.get(key);
+  const request = refresh(items, undefined, { allowMissing: true })
     .then((rows) => {
       const entry = { rows, time: new Date().toISOString() };
       try {
-        localStorage.setItem(mapKey, JSON.stringify(entry));
+        localStorage.setItem(key, JSON.stringify(entry));
         return { entry, warning: "" };
       } catch {
         return { entry, warning: "已更新，本機快取無法儲存。" };
       }
     })
     .finally(() => {
-      pendingMaps = undefined;
+      pendingBoards.delete(key);
     });
-  return pendingMaps;
+  pendingBoards.set(key, request);
+  return request;
 }
 
-function TreasureMaps({ now }) {
-  const [entry, setEntry] = useState(readMaps);
+function MarketBoard({ now, board }) {
+  const isMateria = board === boards.materia;
+  const [category, setCategory] = useState("");
+  const [grade, setGrade] = useState("");
+  const [entry, setEntry] = useState(() => readBoard(board.key));
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
-  const sorting = useSorting("volume", "descending");
+  const sorting = useSorting(isMateria ? "grade" : "volume", "descending");
   // mapRows restores grade order before the stable sort, including tied and missing values.
   const rows = rank(
-    mapRows(entry?.rows),
+    isMateria ? materiaRows(entry?.rows, category, grade) : mapRows(entry?.rows),
     null,
     "",
     "",
     sorting.sort,
     sorting.direction,
   );
-  const updateMaps = React.useCallback(async () => {
+  const updateBoard = React.useCallback(async () => {
     setLoading(true);
     setError("");
     try {
-      const { entry, warning } = await fetchMaps();
+      const { entry, warning } = await fetchBoard(board);
       setEntry(entry);
       setError(warning);
     } catch (e) {
@@ -170,20 +179,44 @@ function TreasureMaps({ now }) {
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [board]);
   React.useEffect(() => {
-    void updateMaps();
-  }, [updateMaps]);
+    void updateBoard();
+  }, [updateBoard]);
   return (
     <>
-      <h1>藏寶圖</h1>
-      <p>繁中服全服市場 · 陳舊的地圖 G1～G18</p>
+      <h1>{board.title}</h1>
+      <p>繁中服全服市場 · {board.subtitle}</p>
       <div className="controls">
+        {isMateria && (
+          <>
+            {["", "戰鬥", "能工巧匠"].map((group) => (
+              <button key={group} aria-pressed={category === group}
+                onClick={() => setCategory(group)}>
+                {group || "全部"}
+              </button>
+            ))}
+            <label>
+              型號{" "}
+              <select value={grade} onChange={(e) => setGrade(e.target.value)}>
+                <option value="">全部型號</option>
+                {grades.map((label, i) => (
+                  <option key={label} value={i + 1}>{label}型</option>
+                ))}
+              </select>
+            </label>
+            <button aria-pressed={sorting.sort === "grade"}
+              onClick={() => sorting.changeSort("grade")}>
+              按型號 {sorting.sort !== "grade" ? "↕" : sorting.direction === "ascending" ? "↑" : "↓"}
+            </button>
+            <span>{rows.length} 項</span>
+          </>
+        )}
         <button
           type="button"
           className="search-button"
           disabled={loading}
-          onClick={updateMaps}
+          onClick={updateBoard}
         >
           更新
         </button>
@@ -197,13 +230,13 @@ function TreasureMaps({ now }) {
       )}
       {error && <p role="alert">{error}</p>}
       {rows.some((r) => r.failed) && (
-        <p role="alert">部分地圖查無行情，已用 — 標示。</p>
+        <p role="alert">部分{board.title}查無行情，已用 — 標示。</p>
       )}
       <div
         className="table maps"
         tabIndex={0}
         role="region"
-        aria-label="藏寶圖行情"
+        aria-label={board.title + "行情"}
       >
         <MarketTable rows={rows} fields={mapFields} {...sorting} />
       </div>
@@ -288,6 +321,7 @@ function App() {
         <button onClick={() => nav("home")}>工具箱首頁</button>
         <button onClick={() => nav("retainer")}>雇員最佳解</button>
         <button onClick={() => nav("maps")}>藏寶圖</button>
+        <button onClick={() => nav("materia")}>魔晶石</button>
       </aside>
       <main>
         {page === "home" ? (
@@ -297,9 +331,11 @@ function App() {
             <button onClick={() => nav("retainer")}>雇員最佳解 →</button>
             <p>查看 G1～G18 藏寶圖的繁中服行情。</p>
             <button onClick={() => nav("maps")}>藏寶圖 →</button>
+            <p>比較戰鬥與能工巧匠魔晶石壹型～拾貳型的行情。</p>
+            <button onClick={() => nav("materia")}>魔晶石 →</button>
           </>
-        ) : page === "maps" ? (
-          <TreasureMaps now={now} />
+        ) : boards[page] ? (
+          <MarketBoard key={page} board={boards[page]} now={now} />
         ) : (
           <>
             <h1>雇員最佳解</h1>
