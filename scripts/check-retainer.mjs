@@ -97,14 +97,21 @@ try {
     await click("搜尋");
     await ready();
     await click("工具箱首頁");
+    const returned = p.waitForResponse((r) => r.url().endsWith("/3"));
     await click("雇員最佳解");
+    await returned;
     await ready();
+    const reloaded = p.waitForResponse((r) => r.url().endsWith("/1"));
     await p.reload();
+    await reloaded;
     await ready();
     assert.deepEqual(calls, [1, 2, 3, 4, 1, 2, 3, 3, 3, 1]);
     console.log(width, "copy and refresh passed");
     await p.close();
   }
+} catch (e) {
+  console.log("::error::" + e.stack.replaceAll("\n", " ").slice(0, 700));
+  throw e;
 } finally {
   await browser.close();
 }
