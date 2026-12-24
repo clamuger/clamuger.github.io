@@ -44,6 +44,29 @@ function useSorting(initial, order) {
 
   return { sort, direction, changeSort };
 }
+function CopyName({ name }) {
+  const [feedback, setFeedback] = useState("");
+  const timer = React.useRef();
+  React.useEffect(() => () => clearTimeout(timer.current), []);
+  async function copy() {
+    try {
+      await navigator.clipboard.writeText(name);
+      setFeedback("已複製");
+    } catch {
+      setFeedback("複製失敗，請手動複製");
+    }
+    clearTimeout(timer.current);
+    timer.current = setTimeout(() => setFeedback(""), 2500);
+  }
+  return (
+    <>
+      <span className="item-name">{name}</span>
+      <button type="button" className="copy" onClick={copy} aria-live="polite">
+        {feedback || "複製"}
+      </button>
+    </>
+  );
+}
 function MarketTable({ fields, rows, basis, sort, direction, changeSort }) {
   return (
     <table>
@@ -68,7 +91,13 @@ function MarketTable({ fields, rows, basis, sort, direction, changeSort }) {
       <tbody>
         {rows.map((r) => (
           <tr key={r.id}>
-            <td title={r.failed ? "查價失敗" : undefined}>{r.name}</td>
+            <td title={r.failed ? "查價失敗" : undefined}>
+              {fields === columns ? (
+                <CopyName key={r.name} name={r.name} />
+              ) : (
+                r.name
+              )}
+            </td>
             {fields.slice(1).map(([field]) => (
               <td key={field}>
                 {fmt(field === "profit" ? profit(r, basis) : r[field])}
@@ -181,13 +210,20 @@ function TreasureMaps({ now }) {
     </>
   );
 }
+let catalog;
+function getCatalog() {
+  catalog ??= loadItems().catch((error) => {
+    catalog = undefined;
+    throw error;
+  });
+  return catalog;
+}
 function App() {
   const [job, J] = useState(jobs[0]),
     [basis, B] = useState(defaultBasis),
     [min, M] = useState("50"),
     [max, X] = useState(""),
-    [busy, U] = useState(false),
-    [error, E] = useState(""),
+    [requests, setRequests] = useState({}),
     [cache, C] = useState(() =>
       Object.fromEntries(jobs.map((j) => [j, cached(j)])),
     );
@@ -195,7 +231,9 @@ function App() {
   const sorting = useSorting("profit", "descending");
   const { sort, direction } = sorting;
   const current = cache[job];
-  const [status, setStatus] = useState("");
+  const pending = React.useRef(new Set());
+  const { status, error } = requests[job] ?? {};
+  const busy = Boolean(status);
   const [now, tick] = useState(Date.now);
   React.useEffect(() => {
     const timer = setInterval(() => tick(Date.now()), 30000);
@@ -208,26 +246,33 @@ function App() {
   }, []);
   const failed = current?.rows.filter((x) => x.failed).length;
   const rows = rank(current?.rows ?? [], basis, min, max, sort, direction);
-  async function update() {
-    U(true);
-    E("");
+  const update = React.useCallback(async () => {
+    if (pending.current.has(job)) return;
+    pending.current.add(job);
+    const report = (status, error = "") =>
+      setRequests((prev) => ({ ...prev, [job]: { status, error } }));
+    report("載入任務資料…");
+    let warning = "";
     try {
-      setStatus("載入任務資料…");
-      const items = (await loadItems()).filter((x) => x.job === job);
-      const rows = await refresh(items, setStatus);
+      const items = (await getCatalog()).filter((x) => x.job === job);
+      const rows = await refresh(items, report);
       const entry = { rows, time: new Date().toISOString() };
-      C((c) => ({ ...c, [job]: entry }));
+      C((prev) => ({ ...prev, [job]: entry }));
       try {
         localStorage.setItem(key(job), JSON.stringify(entry));
       } catch {
-        E("更新成功，但無法寫入本機快取");
+        warning = "更新成功，但無法寫入本機快取";
       }
     } catch (e) {
-      E("更新失敗，既有資料未變更。" + e.message);
+      warning = "更新失敗，既有資料未變更。" + e.message;
     } finally {
-      U(false);
+      pending.current.delete(job);
+      report("", warning);
     }
-  }
+  }, [job]);
+  React.useEffect(() => {
+    if (page === "retainer") void update();
+  }, [page, update]);
   function nav(p) {
     location.hash = "/" + p;
     P(p);
@@ -265,11 +310,9 @@ function App() {
               {jobs.map((j) => (
                 <button
                   key={j}
-                  disabled={busy}
                   aria-pressed={j === job}
                   onClick={() => {
                     J(j);
-                    E("");
                   }}
                 >
                   {j}
@@ -338,7 +381,7 @@ function App() {
               {!current ? (
                 <section>
                   <h3>更新{job}行情</h3>
-                  按「搜尋」查詢全服價格。首次使用會從 GitHub 讀取約 18 MB
+                  進入頁面或切換職業時自動查價。首次使用會從 GitHub 讀取約 18 MB
                   的繁中資料，之後優先使用本機快取。
                 </section>
               ) : (

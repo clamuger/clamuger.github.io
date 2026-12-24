@@ -263,3 +263,16 @@ button:hover:not([aria-pressed="true"]):not(th:not([aria-sort="none"]) button) {
     font-size: 14px;
   }
 }
+.copy {
+  margin-left: 9px;
+  min-height: 30px;
+  font-size: 13px;
+  padding: 4px 8px;
+  color: var(--active);
+  background: var(--head);
+}
+@media (max-width: 650px) {
+  .copy {
+    min-height: 36px;
+  }
+}

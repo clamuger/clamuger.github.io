@@ -11,6 +11,9 @@ try {
   const url = process.argv[2] || "https://clamuger.github.io/?v=" + Date.now();
   for (const width of [1280, 360]) {
     const p = await browser.newPage({ viewport: { width, height: 800 } });
+    await p.route("https://raw.githubusercontent.com/**", (route) =>
+      route.abort(),
+    );
     p.setDefaultTimeout(10000);
     let calls = 0;
     let fail = false;

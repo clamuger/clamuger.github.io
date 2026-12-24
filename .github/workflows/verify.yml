@@ -33,3 +33,5 @@ jobs:
         if: github.ref == 'refs/heads/main'
       - run: node scripts/check-maps.mjs
         if: github.ref == 'refs/heads/main'
+      - run: node scripts/check-retainer.mjs
+        if: github.ref == 'refs/heads/main'

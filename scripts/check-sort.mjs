@@ -10,6 +10,9 @@ const browser = await chromium.launch(
 );
 try {
   const page = await browser.newPage();
+  await page.route("https://raw.githubusercontent.com/**", (route) =>
+    route.abort(),
+  );
   page.setDefaultTimeout(10000);
   await page.addInitScript(
     ({ jobs, version }) => {
@@ -43,10 +46,9 @@ try {
   assert.equal(await floor.inputValue(), "50");
   for (const job of jobs) {
     await page.getByRole("button", { name: job, exact: true }).click();
-    assert.deepEqual(
-      await page.locator("tbody td:first-child").allTextContents(),
-      [job + "B"],
-    );
+    assert.deepEqual(await page.locator("tbody .item-name").allTextContents(), [
+      job + "B",
+    ]);
   }
   await floor.fill("0");
   assert.equal(await page.locator("tbody tr").count(), 2);
@@ -88,9 +90,7 @@ try {
         );
         assert((await th.innerText()).includes(asc ? "↑" : "↓"));
         assert.equal(await page.locator('th[aria-sort="none"]').count(), 6);
-        const labels = await page
-          .locator("tbody td:first-child")
-          .allTextContents();
+        const labels = await page.locator("tbody .item-name").allTextContents();
         const order =
           field === "last"
             ? asc
@@ -113,7 +113,11 @@ try {
       "descending",
     );
     assert.deepEqual(
-      await page.locator("tbody tr").first().locator("td").allTextContents(),
+      await page
+        .locator("tbody tr")
+        .first()
+        .locator(".item-name,td:not(:first-child)")
+        .allTextContents(),
       [job + "B", "10", "50", "1,234", "1,234", "3", "12,344"],
     );
     console.log(job, "7 columns × 2 directions passed");
