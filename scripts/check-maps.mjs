@@ -18,15 +18,6 @@ try {
     let calls = 0;
     let fail = false;
     const volume = (i) => (i === 15 ? 16.1 : i === 16 ? 16.2 : i === 9 ? 1 : i);
-    const low = (i) => (i === 9 ? 45 : 46 - i);
-    const byLow = (asc) =>
-      [
-        ...maps
-          .slice(0, 17)
-          .map((_, i) => i)
-          .sort((a, b) => (asc ? 1 : -1) * (low(a) - low(b)) || a - b),
-        17,
-      ].map((i) => maps[i].name);
     const byVolume = (asc) =>
       [
         ...maps
@@ -58,7 +49,7 @@ try {
               nq: {
                 dailySaleVelocity: { region: { quantity: volume(i) } },
                 averageSalePrice: { region: { price: 1000.5 + i } },
-                minListing: { region: { price: low(i) } },
+                minListing: { region: { price: 30 + i } },
                 recentPurchase: { region: { price: 98 + calls + i } },
               },
             }))
@@ -98,13 +89,13 @@ try {
     await p.getByText("1,001", { exact: true }).waitFor();
     assert.deepEqual(
       await p.locator("tbody tr").nth(16).locator("td").allTextContents(),
-      [maps[0].name, "0", "1,001", "46", "100"],
+      [maps[0].name, "0", "1,001", "30", "100"],
     );
     assert.equal(calls, 2);
-    assert.deepEqual(await names.allTextContents(), byLow(true));
-    const header = p.locator("th").nth(3);
-    assert.equal(await header.getAttribute("aria-sort"), "ascending");
-    assert.match(await header.innerText(), /最低在售價.*↑/);
+    assert.deepEqual(await names.allTextContents(), byVolume(false));
+    const header = p.locator("th").nth(1);
+    assert.equal(await header.getAttribute("aria-sort"), "descending");
+    assert.match(await header.innerText(), /日均銷量.*↓/);
     await assertDarkOnly(p);
     assert(
       await p.evaluate(
@@ -125,7 +116,7 @@ try {
         if (i) order.push(maps[17].name);
         assert.deepEqual(
           await names.allTextContents(),
-          i === 1 ? byVolume(asc) : i === 3 ? byLow(asc) : order,
+          i === 1 ? byVolume(asc) : order,
         );
       }
     }
@@ -134,7 +125,7 @@ try {
     gate = pause();
     await p.reload();
     await p.getByText(/更新中…/).waitFor();
-    assert.deepEqual(await names.allTextContents(), byLow(true));
+    assert.deepEqual(await names.allTextContents(), byVolume(false));
     await p.locator("th button").first().click();
     assert.equal(await latest.innerText(), "100");
     gate.resolve();
@@ -203,15 +194,15 @@ try {
     await p.getByText(/更新時間/).waitFor();
     const format = (v) =>
       Number.isFinite(v) ? Math.round(v).toLocaleString("zh-TW") : "—";
-    const price = (item) =>
-      results.find((r) => r.itemId === item.id).nq.minListing?.region?.price ??
-      Infinity;
+    const qty = (item) =>
+      results.find((r) => r.itemId === item.id).nq.dailySaleVelocity?.region
+        ?.quantity ?? -1;
     const expected = [...maps].sort(
-      (a, b) => price(a) - price(b) || maps.indexOf(a) - maps.indexOf(b),
+      (a, b) => qty(b) - qty(a) || maps.indexOf(a) - maps.indexOf(b),
     );
     assert.equal(
-      await p.locator("th").nth(3).getAttribute("aria-sort"),
-      "ascending",
+      await p.locator("th").nth(1).getAttribute("aria-sort"),
+      "descending",
     );
     assert(
       await p.getByRole("button", { name: "更新", exact: true }).isEnabled(),

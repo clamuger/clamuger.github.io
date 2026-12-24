@@ -15,7 +15,7 @@
 - Other tools are future scope.
 
 ## 藏寶圖 (#/maps)
-- Home and primary navigation link to G1–G18, sorted by lowest listing ascending, grade ascending on ties, missing last.
+- Home and primary navigation link to G1–G18, sorted by raw daily volume descending, grade ascending on ties, missing last.
 - Keep all 18 rows with automatic refresh on entry, manual 更新 button, shared in-flight request and independent cache. No venture filters.
 - Sortable item, regional daily volume, mean sale, lowest listing and latest sale columns. Missing values are displayed as —.
 

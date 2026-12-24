@@ -148,7 +148,7 @@ function TreasureMaps({ now }) {
   const [entry, setEntry] = useState(readMaps);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
-  const sorting = useSorting("low", "ascending");
+  const sorting = useSorting("volume", "descending");
   // mapRows restores grade order before the stable sort, including tied and missing values.
   const rows = rank(
     mapRows(entry?.rows),
