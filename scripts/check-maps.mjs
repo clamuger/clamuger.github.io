@@ -142,7 +142,7 @@ try {
     );
     assert.equal(calls, 4);
     await p.locator("aside").getByText("雇員最佳解").click();
-    assert.equal(await p.locator("input").first().inputValue(), "50");
+    assert.equal(await p.locator("input").first().inputValue(), "500");
     fail = true;
     await p.locator("aside").getByText("藏寶圖").click();
     await p.getByText(/行情更新失敗/).waitFor();
