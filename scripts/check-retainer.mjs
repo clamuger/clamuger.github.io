@@ -22,8 +22,9 @@ try {
           name: names[i],
           id: i + 1,
           qty: 10,
+          icon: 20001,
         }));
-        while (items.length < 971) items.push({});
+        while (items.length < 971) items.push({ icon: 20001 });
         localStorage.setItem(version, JSON.stringify(items));
       },
       { version, jobs, names },
@@ -71,7 +72,7 @@ try {
     gate.resolve();
     await p.waitForFunction(
       (k) => !!localStorage.getItem(k),
-      "retainer-v2-" + version + jobs[0],
+      "retainer-v3-" + version + jobs[0],
     );
     assert.equal(await p.locator(".item-name").innerText(), names[2]);
     assert.deepEqual(calls, [1, 2, 3]);
@@ -93,7 +94,7 @@ try {
     await p.getByText(/複製失敗/).waitFor();
     await p.locator("th button").first().click();
     await p.locator("input").first().fill("0");
-    await p.locator("select").selectOption("avg");
+    await p.locator("select").selectOption("low");
     await click("搜尋");
     await ready();
     await click("工具箱首頁");

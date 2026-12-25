@@ -6,11 +6,13 @@ assert.deepEqual(
   jobs.map((job) => items.filter((x) => x.job === job).length),
   [168, 267, 406, 130],
 );
+assert(items.every((r) => Number.isInteger(r.icon) && r.icon > 0));
 const rows = await refresh(
-  items.filter((x) => [5106, 5291, 5509, 4925].includes(x.id)),
+  items.filter((x) => [5106, 5291, 5509, 4925].includes(x.id)), undefined, { includeAverage: false },
 );
 console.table(rows);
-for (const key of ["avg", "low", "last", "volume"])
+assert(rows.every((r) => !("avg" in r)));
+for (const key of ["low", "last", "volume"])
   assert(
     rows.some((r) => Number.isFinite(r[key])),
     key,
@@ -45,3 +47,6 @@ for (const row of prices) {
     );
 }
 assert(prices.some((r) => r.last != null));
+
+const probe = await fetch("https://universalis.app/api/v2/aggregated/"+encodeURIComponent("繁中服")+"/5106?fields=results.itemId,results.nq.minListing,results.nq.recentPurchase,results.nq.dailySaleVelocity,failedItems");
+console.log("PROJECTION",probe.status,Object.keys((await probe.json()).results?.[0]?.nq ?? {}).join(","));

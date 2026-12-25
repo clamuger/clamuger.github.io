@@ -14,14 +14,16 @@ function compare(a, b, ascending, text = false) {
   if (missing(a) || missing(b)) return Number(missing(a)) - Number(missing(b));
   return (ascending ? 1 : -1) * (text ? names.compare(a, b) : a - b);
 }
-export function rank(rows, basis, min, max, sort, direction = "descending") {
+export function rank(rows, basis, min, max, sort, direction = "descending", gap = "") {
   const asc = direction === "ascending";
   const value = (r) => (sort === "profit" ? profit(r, basis) : r[sort]);
   return rows
     .filter(
       (r) =>
         (min === "" || (r.volume != null && r.volume >= Number(min))) &&
-        (max === "" || (r.volume != null && r.volume <= Number(max))),
+        (max === "" || (r.volume != null && r.volume <= Number(max))) &&
+        (gap === "" || (Number.isFinite(r.low) && Number.isFinite(r.last) &&
+          Math.abs(r.low - r.last) > Number(gap))),
     )
     .sort((a, b) => {
       const order = compare(value(a), value(b), asc, sort === "name");
@@ -31,11 +33,11 @@ export function rank(rows, basis, min, max, sort, direction = "descending") {
     });
 }
 // Targeted ventures return normal quality materials.
-export function parseMarket(item) {
+export function parseMarket(item, includeAverage = true) {
   const number = (v) => (Number.isFinite(v) && v >= 0 ? v : null);
   const q = item.nq;
   return {
-    avg: number(q?.averageSalePrice?.region?.price),
+    ...(includeAverage ? { avg: number(q?.averageSalePrice?.region?.price) } : {}),
     low: number(q?.minListing?.region?.price),
     last: number(q?.recentPurchase?.region?.price),
     volume: number(q?.dailySaleVelocity?.region?.quantity),
@@ -52,7 +54,7 @@ async function get(path) {
 export async function refresh(
   items,
   progress = () => {},
-  { allowMissing = false } = {},
+  { allowMissing = false, includeAverage = true } = {},
 ) {
   const dcs = await get("data-centers");
   const region = dcs.find(
@@ -79,7 +81,7 @@ export async function refresh(
       const row = map.get(x.id);
       if (!allowMissing && !row?.nq && !data.failedItems?.includes(x.id))
         throw Error("市場回應不完整");
-      result.push({ ...x, ...parseMarket(row ?? {}), failed: !row?.nq });
+      result.push({ ...x, ...parseMarket(row ?? {}, includeAverage), failed: !row?.nq });
     }
   }
   if (result.every((x) => x.failed)) throw Error("查無可用市場回應");

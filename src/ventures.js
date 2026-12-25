@@ -37,7 +37,7 @@ const jobs = { 34: "戰鬥", 17: "採礦", 18: "園藝", 19: "捕魚" };
 export async function loadItems() {
   try {
     const cached = JSON.parse(localStorage.getItem(version));
-    if (cached?.length === 971) return cached;
+    if (cached?.length === 971 && cached.every((item) => item?.icon > 0)) return cached;
   } catch {}
   const tasks = [],
     normal = new Map(),
@@ -53,13 +53,13 @@ export async function loadItems() {
         qty: Math.max(...r.slice(2, 7).map(Number)),
       }),
     ),
-    read("Item", (r) => names.set(+r[0], r[10])),
+    read("Item", (r) => names.set(+r[0], { name: r[10], icon: +r[11] })),
   ]);
   const items = tasks
     .filter((x) => x.task)
     .map(({ task, ...row }) => {
       const { id, qty } = normal.get(task);
-      return { ...row, id, qty, name: names.get(id) };
+      return { ...row, id, qty, ...names.get(id) };
     })
     .filter((x) => x.id);
   if (
