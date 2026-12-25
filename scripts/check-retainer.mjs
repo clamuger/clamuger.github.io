@@ -45,7 +45,7 @@ try {
             {
               itemId: id,
               nq: {
-                dailySaleVelocity: { region: { quantity: 75 } },
+                dailySaleVelocity: { region: { quantity: 750 } },
                 recentPurchase: { region: { price: 12 } },
               },
             },

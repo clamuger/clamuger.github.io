@@ -301,7 +301,7 @@ function getCatalog() {
 function App() {
   const [job, J] = useState(jobs[0]),
     [basis, B] = useState(defaultBasis),
-    [min, M] = useState("50"),
+    [min, M] = useState("500"),
     [max, X] = useState(""),
     [requests, setRequests] = useState({}),
     [cache, C] = useState(() =>
