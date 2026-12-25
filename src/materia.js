@@ -1,4 +1,18 @@
 export const grades = "壹 貳 參 肆 伍 陸 柒 捌 玖 拾 拾壹 拾貳".split(" ");
+// Item.csv Icon, from grade I to XII. Several stats share each design.
+const icons = [
+  [20221, 20222, 20223, 20224, 20258, 20267, 20274, 20279, 20284, 20289, 20297, 20298],
+  [20225, 20226, 20227, 20228, 20259, 20265, 20275, 20280, 20282, 20287, 20293, 20294],
+  [20213, 20214, 20215, 20216, 20256, 20262, 20273, 20278, 20281, 20286, 20291, 20292],
+  [20201, 20202, 20203, 20204, 20253, 20270, 20271, 20276, 20285, 20290, 20299, 20300],
+];
+const iconGroup = {
+  武略: 0, 雄略: 0, 神眼: 0,
+  戰技: 1, 詠唱: 1,
+  剛柔: 2, 信力: 2,
+  名匠: 3, 巨匠: 3, 魔匠: 3,
+};
+
 // TC Item IDs in grade order. The first five grades are consecutive.
 const series = [
   ["武略", 5669, 18019, 25188, 26729, 33919, 33932, 41759, 41772],
@@ -18,6 +32,7 @@ export const materia = grades.flatMap((label, i) =>
     name: prefix + "魔晶石" + label + "型",
     category: prefix.endsWith("匠") ? "能工巧匠" : "戰鬥",
     grade: i + 1,
+    icon: icons[iconGroup[prefix]][i],
   })),
 );
 
