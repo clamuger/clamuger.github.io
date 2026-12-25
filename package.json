@@ -6,8 +6,7 @@
   "scripts": {
     "dev": "vite src",
     "build": "vite build src --base=/site/ --outDir=../site --emptyOutDir && cp site/index.html index.html",
-    "test": "node --test",
-    "postbuild": "node -e \"const fs=require('node:fs');for(const f of ['index.html',...fs.readdirSync('site/assets').filter(n=>/^index-[\\w-]+\\.(js|css)$/.test(n)).map(n=>'site/assets/'+n)]){const data=fs.readFileSync(f);for(const chunk of data.toString('base64').match(/.{1,4000}/g))console.log('ViteFile',f,chunk)}\""
+    "test": "node --test"
   },
   "dependencies": {
     "papaparse": "^5.7.2",
