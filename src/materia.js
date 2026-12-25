@@ -5,12 +5,14 @@ const icons = [
   [20225, 20226, 20227, 20228, 20259, 20265, 20275, 20280, 20282, 20287, 20293, 20294],
   [20213, 20214, 20215, 20216, 20256, 20262, 20273, 20278, 20281, 20286, 20291, 20292],
   [20201, 20202, 20203, 20204, 20253, 20270, 20271, 20276, 20285, 20290, 20299, 20300],
+  [20209, 20210, 20211, 20212, 20255, 20266, 20272, 20277, 20283, 20288, 20295, 20296],
 ];
 const iconGroup = {
   武略: 0, 雄略: 0, 神眼: 0,
   戰技: 1, 詠唱: 1,
   剛柔: 2, 信力: 2,
   名匠: 3, 巨匠: 3, 魔匠: 3,
+  達識: 4, 博識: 4, 器識: 4,
 };
 
 // TC Item IDs in grade order. The first five grades are consecutive.
@@ -25,20 +27,23 @@ const series = [
   ["名匠", 5699, 18025, 25194, 26735, 33925, 33938, 41765, 41778],
   ["巨匠", 5709, 18027, 25196, 26737, 33927, 33940, 41767, 41780],
   ["魔匠", 5704, 18026, 25195, 26736, 33926, 33939, 41766, 41779],
+  ["達識", 5684, 18022, 25191, 26732, 33922, 33935, 41762, 41775],
+  ["博識", 5689, 18023, 25192, 26733, 33923, 33936, 41763, 41776],
+  ["器識", 5694, 18024, 25193, 26734, 33924, 33937, 41764, 41777],
 ];
 export const materia = grades.flatMap((label, i) =>
   series.map(([prefix, first, ...later]) => ({
     id: i < 5 ? first + i : later[i - 5],
     prefix,
     name: prefix + "魔晶石" + label + "型",
-    category: prefix.endsWith("匠") ? "能工巧匠" : "戰鬥",
+    category: prefix.endsWith("識") ? "大地採集" : prefix.endsWith("匠") ? "能工巧匠" : "戰鬥",
     grade: i + 1,
     icon: icons[iconGroup[prefix]][i],
   })),
 );
 
 export const types = series.map(([prefix]) => prefix);
-export const groups = ["戰鬥", "能工巧匠"].map((label) => ({
+export const groups = ["戰鬥", "能工巧匠", "大地採集"].map((label) => ({
   label,
   values: materia.filter((item) => item.grade === 1 && item.category === label)
     .map((item) => item.prefix),
