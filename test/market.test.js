@@ -9,10 +9,10 @@ test("ranking", () =>
   assert.equal(
     rank(
       [
-        { qty: 2, avg: 5 },
-        { qty: 3, avg: 5 },
+        { qty: 2, low: 5 },
+        { qty: 3, low: 5 },
       ],
-      "avg",
+      "low",
       "",
       "",
       "profit",
@@ -21,7 +21,6 @@ test("ranking", () =>
   ));
 test("empty market", () =>
   assert.deepEqual(parseMarket({}), {
-    avg: null,
     low: null,
     last: null,
     volume: null,
@@ -32,22 +31,22 @@ test("regional NQ fields retain fractions and zero", () => {
     nq: {
       averageSalePrice: { region: { price: 2.45 }, dc: { price: 3 } },
       minListing: { region: { price: 0 } },
-      recentPurchase: { region: { price: 23 } },
+      recentPurchase: { region: { price: 2.45 } },
       dailySaleVelocity: { region: { quantity: 0 } },
     },
     hq: { recentPurchase: { region: { price: 1 } } },
   });
-  assert.deepEqual(row, { avg: 2.45, low: 0, last: 23, volume: 0 });
-  assert.equal(profit({ ...row, qty: 10 }, "avg"), 24.5);
+  assert.deepEqual(row, { low: 0, last: 2.45, volume: 0 });
+  assert.equal(profit({ ...row, qty: 10 }, "last"), 24.5);
 });
 test("tie break, inclusive range, missing volume", () => {
-  const rows = [null, 0, 3, 4].map((volume) => ({ volume, qty: 3, avg: 5 }));
+  const rows = [null, 0, 3, 4].map((volume) => ({ volume, qty: 3, low: 5 }));
   assert.deepEqual(
-    rank(rows, "avg", "", "", "profit").map((x) => x.volume),
+    rank(rows, "low", "", "", "profit").map((x) => x.volume),
     [4, 3, 0, null],
   );
   assert.deepEqual(
-    rank(rows, "avg", "0", "3", "volume").map((x) => x.volume),
+    rank(rows, "low", "0", "3", "volume").map((x) => x.volume),
     [3, 0],
   );
 });
@@ -79,32 +78,31 @@ test("batch size, verification and partial response", async (t) => {
 import { fmt } from "../src/market.js";
 test("rounded display never affects filters, profit or ordering", () => {
   assert.deepEqual([1234.5, 0, null, 2.49].map(fmt), ["1,235", "0", "—", "2"]);
-  const rows = [null, 2.4, 2.1, 0].map((avg) => ({
-    avg,
-    volume: avg,
-    last: avg,
-    low: avg,
+  const rows = [null, 2.4, 2.1, 0].map((price) => ({
+    volume: price,
+    last: price,
+    low: price,
     qty: 10,
   }));
-  for (const key of ["avg", "low", "last", "volume", "profit"]) {
+  for (const key of ["low", "last", "volume", "profit"]) {
     for (const dir of ["ascending", "descending"]) {
       assert.deepEqual(
-        rank(rows, "avg", "", "", key, dir).map((r) => r.avg),
+        rank(rows, "low", "", "", key, dir).map((r) => r.low),
         dir === "ascending" ? [0, 2.1, 2.4, null] : [2.4, 2.1, 0, null],
       );
     }
   }
   assert.deepEqual(
-    rank(rows, "avg", "2.3", "2.5", "profit").map((r) => profit(r, "avg")),
+    rank(rows, "low", "2.3", "2.5", "profit").map((r) => profit(r, "low")),
     [24],
   );
 });
 
-test("default profit uses the latest purchase without falling back to average", () => {
+test("default profit uses the latest purchase without falling back to listing", () => {
   const rows = [
-    { qty: 10, avg: 100, last: 1 },
-    { qty: 2, avg: 5, last: 20 },
-    { qty: 5, avg: 999, last: null },
+    { qty: 10, low: 100, last: 1 },
+    { qty: 2, low: 5, last: 20 },
+    { qty: 5, low: 999, last: null },
   ];
   assert.deepEqual(
     rank(rows, undefined, "", "", "profit").map((r) => profit(r)),

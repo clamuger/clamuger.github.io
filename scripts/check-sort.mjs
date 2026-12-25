@@ -44,8 +44,11 @@ try {
   await page.getByRole("button", { name: "搜尋", exact: true }).waitFor();
   await page.getByRole("button", { name: "物品", exact: true }).waitFor();
   assert.equal(await floor.inputValue(), "500");
+  const crystals = page.getByRole("button", { name: /碎晶／水晶/ });
+  const switchJob = job => page.getByRole("button", { name: job, exact: true }).click();
   for (const job of jobs) {
-    await page.getByRole("button", { name: job, exact: true }).click();
+    await switchJob(job);
+    assert.equal(await crystals.isEnabled(), ["採礦", "園藝"].includes(job));
     assert.deepEqual(await page.locator("tbody .item-name").allTextContents(), [
       job + "B",
     ]);
@@ -54,13 +57,21 @@ try {
   assert.equal(await page.locator("tbody tr").count(), 2);
   await floor.fill("");
   assert.equal(await page.locator("tbody tr").count(), 3);
+  await switchJob("採礦");
   await page.getByRole("button", {name: "隱藏碎晶／水晶"}).click();
-  assert.deepEqual(await page.locator("tbody .item-name").allTextContents(), [jobs.at(-1) + "C"]);
+  assert.deepEqual(await page.locator("tbody .item-name").allTextContents(), ["採礦C"]);
+  await switchJob("捕魚");
+  assert.equal(await page.locator("tbody tr").count(), 3);
+  await switchJob("園藝");
+  assert.deepEqual(await page.locator("tbody .item-name").allTextContents(), ["園藝C"]);
   await page.getByRole("button", {name: "顯示碎晶／水晶"}).click();
+  await switchJob(jobs.at(-1));
   const gap = page.getByRole("spinbutton").last();
   assert.equal(await gap.inputValue(), "");
   await gap.fill("1200");
-  assert.equal(await page.locator("tbody tr").count(), 1);
+  assert.deepEqual(await page.locator("tbody .item-name").allTextContents(), [jobs.at(-1) + "A"]);
+  await gap.fill("0");
+  assert.equal(await page.locator("tbody tr").count(), 0);
   await gap.fill("");
   assert.equal(await page.locator("tbody tr").count(), 3);
   assert.equal(await page.locator("tbody img").count(), 3);

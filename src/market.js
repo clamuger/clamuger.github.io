@@ -23,7 +23,7 @@ export function rank(rows, basis, min, max, sort, direction = "descending", gap 
         (min === "" || (r.volume != null && r.volume >= Number(min))) &&
         (max === "" || (r.volume != null && r.volume <= Number(max))) &&
         (gap === "" || (Number.isFinite(r.low) && Number.isFinite(r.last) &&
-          Math.abs(r.low - r.last) > Number(gap))),
+          Math.abs(r.low - r.last) <= Number(gap))),
     )
     .sort((a, b) => {
       const order = compare(value(a), value(b), asc, sort === "name");
@@ -33,11 +33,10 @@ export function rank(rows, basis, min, max, sort, direction = "descending", gap 
     });
 }
 // Targeted ventures return normal quality materials.
-export function parseMarket(item, includeAverage = true) {
+export function parseMarket(item) {
   const number = (v) => (Number.isFinite(v) && v >= 0 ? v : null);
   const q = item.nq;
   return {
-    ...(includeAverage ? { avg: number(q?.averageSalePrice?.region?.price) } : {}),
     low: number(q?.minListing?.region?.price),
     last: number(q?.recentPurchase?.region?.price),
     volume: number(q?.dailySaleVelocity?.region?.quantity),
@@ -54,7 +53,7 @@ async function get(path) {
 export async function refresh(
   items,
   progress = () => {},
-  { allowMissing = false, includeAverage = true } = {},
+  { allowMissing = false } = {},
 ) {
   const dcs = await get("data-centers");
   const region = dcs.find(
@@ -81,7 +80,7 @@ export async function refresh(
       const row = map.get(x.id);
       if (!allowMissing && !row?.nq && !data.failedItems?.includes(x.id))
         throw Error("市場回應不完整");
-      result.push({ ...x, ...parseMarket(row ?? {}, includeAverage), failed: !row?.nq });
+      result.push({ ...x, ...parseMarket(row ?? {}), failed: !row?.nq });
     }
   }
   if (result.every((x) => x.failed)) throw Error("查無可用市場回應");

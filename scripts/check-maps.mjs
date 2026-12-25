@@ -80,16 +80,18 @@ try {
         .locator("tbody td:not(:first-child)")
         .getByText("—", { exact: true })
         .count(),
-      72,
+      54,
     );
     await p.locator("aside").getByText("雇員最佳解").click();
     await p.locator("aside").getByText("藏寶圖").click();
     await p.getByText(/正在取得最新行情|更新中…/).waitFor();
     gate.resolve();
-    await p.getByText("1,001", { exact: true }).waitFor();
+    await p.getByText("100", { exact: true }).waitFor();
+    assert.equal(await p.locator("th").count(), 4);
+    assert.equal(await p.locator("th.price-basis").count(), 0);
     assert.deepEqual(
       await p.locator("tbody tr").nth(16).locator("td").allTextContents(),
-      [maps[0].name, "0", "1,001", "30", "100"],
+      [maps[0].name, "0", "30", "100"],
     );
     assert.equal(calls, 2);
     assert.deepEqual(await names.allTextContents(), byVolume(false));
@@ -102,7 +104,7 @@ try {
         () => document.documentElement.scrollWidth <= innerWidth,
       ),
     );
-    for (let i = 0; i < 5; i++) {
+    for (let i = 0; i < 4; i++) {
       const th = p.locator("th").nth(i);
       const firstAsc = i === 0;
       for (const asc of [firstAsc, !firstAsc]) {
@@ -212,7 +214,6 @@ try {
       const q = results.find((x) => x.itemId === item.id).nq;
       const values = [
         q.dailySaleVelocity?.region?.quantity,
-        q.averageSalePrice?.region?.price,
         q.minListing?.region?.price,
         q.recentPurchase?.region?.price,
       ];
