@@ -276,3 +276,23 @@ button:hover:not([aria-pressed="true"]):not(th:not([aria-sort="none"]) button) {
     min-height: 36px;
   }
 }
+
+.materia-icon {
+  display: inline-block;
+  vertical-align: middle;
+  width: 38px;
+  height: 38px;
+  margin-right: 10px;
+}
+.materia-icon img {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+@media (max-width: 650px) {
+  .materia-icon {
+    width: 30px;
+    height: 30px;
+    margin-right: 6px;
+  }
+}

@@ -68,6 +68,22 @@ function CopyName({ name }) {
     </>
   );
 }
+function MateriaIcon({ icon }) {
+  const [failed, setFailed] = useState(false);
+  const path = "020000/" + String(icon).padStart(6, "0") + "_hr1.png";
+  return (
+    <span className="materia-icon" aria-hidden="true">
+      {!failed && (
+        <img
+          width="38" height="38" alt=""
+          src={"https://xivapi.com/i/" + path}
+          decoding="async" referrerPolicy="no-referrer"
+          onError={() => setFailed(true)}
+        />
+      )}
+    </span>
+  );
+}
 function MarketTable({ fields, rows, basis, sort, direction, changeSort }) {
   return (
     <table>
@@ -93,6 +109,7 @@ function MarketTable({ fields, rows, basis, sort, direction, changeSort }) {
         {rows.map((r) => (
           <tr key={r.id}>
             <td title={r.failed ? "查價失敗" : undefined}>
+              {r.grade && <MateriaIcon icon={r.icon} />}
               {fields === columns || r.grade ? (
                 <CopyName key={r.name} name={r.name} />
               ) : (
@@ -436,6 +453,7 @@ function App() {
           · © SQUARE ENIX CO., LTD. All Rights Reserved.
           <br />
           市場資料：<a href="https://universalis.app/">Universalis</a> ·
+          {page === "materia" && <>物品圖示：<a href="https://xivapi.com/">XIVAPI</a> · </>}
           靈感來源：
           <a href="https://beherw.github.io/FFXIV_Market/">
             FFXIV Market by beherw
