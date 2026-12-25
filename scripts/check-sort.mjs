@@ -22,7 +22,7 @@ try {
           name: job + ["B", "A", "C"][i],
           level: 12,
           qty: [10, 2, 15][i],
-          volume: [50, 49.99, null][i],
+          volume: [500, 499.99, null][i],
           low: v,
           last: [3, 50, null][i],
           avg: v,
@@ -43,7 +43,7 @@ try {
   const floor = page.getByRole("spinbutton").first();
   await page.getByRole("button", { name: "搜尋", exact: true }).waitFor();
   await page.getByRole("button", { name: "物品", exact: true }).waitFor();
-  assert.equal(await floor.inputValue(), "50");
+  assert.equal(await floor.inputValue(), "500");
   for (const job of jobs) {
     await page.getByRole("button", { name: job, exact: true }).click();
     assert.deepEqual(await page.locator("tbody .item-name").allTextContents(), [
@@ -118,7 +118,7 @@ try {
         .first()
         .locator(".item-name,td:not(:first-child)")
         .allTextContents(),
-      [job + "B", "10", "50", "1,234", "1,234", "3", "12,344"],
+      [job + "B", "10", "500", "1,234", "1,234", "3", "12,344"],
     );
     console.log(job, "7 columns × 2 directions passed");
   }
@@ -155,7 +155,7 @@ try {
           assert.equal(inactive.size, 1);
           assert(!inactive.has(buttons.find((b) => b.name === selected).color));
         }
-        assert.equal(await floor.inputValue(), "50");
+        assert.equal(await floor.inputValue(), "500");
         assert.equal(await page.locator("tbody tr").count(), 1);
       }
       const min = await page.evaluate(() => {
