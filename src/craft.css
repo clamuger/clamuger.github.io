@@ -1,0 +1,13 @@
+.craft {max-width: 960px}
+.craft section {background:var(--surface); border:1px solid var(--line); border-radius:12px; padding:18px; margin:18px 0}
+.craft h2 {margin:0 0 12px;font-size:19px}
+.craft .numbers {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(155px,100%),1fr));gap:12px;margin:16px 0}
+.craft input[type=number] {display:block;width:100%;margin-top:6px;font-variant-numeric:tabular-nums}
+.craft input[type=checkbox] {width:auto}
+.craft input[type=search] {width:min(100%,300px)}
+.craft summary {cursor:pointer;color:var(--link)}
+.craft .solve {background:var(--selection);color:var(--active)}
+.craft [role=alert] {color:var(--warn)}
+.craft .choices {display:grid;max-height:230px;overflow:auto}
+.craft pre {overflow:auto;line-height:1.6;color:var(--active);user-select:all}
+.craft button:disabled {opacity:.65;cursor:default}

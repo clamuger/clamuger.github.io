@@ -1,6 +1,8 @@
 import Papa from "papaparse";
 export const version = "8adc04cbe4eb469017025a80d9a439451805523d";
 const hashes = {
+  Recipe: "940c1e225f7bf58781dd119bff66dbdd35aa78c68de0e65f72a8f175f8a852be",
+  RecipeLevelTable: "4a1e15aaf315a5b9b83128bb565b801eb928ea02c6041ce897f64381268a9edf",
   Item: "f60cc66cfc99bf1ff485bd012c29909e934e1f9c4f037a81d0eab94e17385559",
   RetainerTask:
     "1edb6d4cf1f1a5a8b667de5633a2248d55f3cc477b527b374c2ef950314d61da",
