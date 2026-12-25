@@ -29,6 +29,7 @@ const series = [
 export const materia = grades.flatMap((label, i) =>
   series.map(([prefix, first, ...later]) => ({
     id: i < 5 ? first + i : later[i - 5],
+    prefix,
     name: prefix + "魔晶石" + label + "型",
     category: prefix.endsWith("匠") ? "能工巧匠" : "戰鬥",
     grade: i + 1,
@@ -36,10 +37,23 @@ export const materia = grades.flatMap((label, i) =>
   })),
 );
 
-export function materiaRows(rows = [], category = "", grade = "") {
+export const types = series.map(([prefix]) => prefix);
+export const groups = ["戰鬥", "能工巧匠"].map((label) => ({
+  label,
+  values: materia.filter((item) => item.grade === 1 && item.category === label)
+    .map((item) => item.prefix),
+}));
+
+export function toggleChoice(selected, value, total) {
+  if (selected.includes(value)) return selected.filter((x) => x !== value);
+  return selected.length + 1 === total ? [] : [...selected, value];
+}
+
+export function materiaRows(rows = [], selectedTypes = [], selectedGrades = []) {
   const prices = new Map(rows.map((row) => [row.id, row]));
   return materia
-    .filter((item) => (!category || category === item.category) &&
-      (!grade || Number(grade) === item.grade))
+    .filter((item) =>
+      (!selectedTypes.length || selectedTypes.includes(item.prefix)) &&
+      (!selectedGrades.length || selectedGrades.includes(item.grade)))
     .map((item) => ({ ...prices.get(item.id), ...item }));
 }

@@ -1,4 +1,4 @@
-import { materia, grades, materiaRows } from "./materia.js";
+import { materia, grades, types, groups, toggleChoice, materiaRows } from "./materia.js";
 import { maps, mapRows } from "./maps.js";
 import { loadItems, version } from "./ventures.js";
 import React, { useState } from "react";
@@ -167,17 +167,38 @@ function fetchBoard({ key, items }) {
   return request;
 }
 
+const gradeNumbers = grades.map((_, index) => index + 1);
+function FilterButtons({ label, options, selected, onChange }) {
+  return (
+    <div className="filter-row" role="group" aria-label={label}>
+      <span>{label}</span>
+      <button aria-pressed={!selected.length} onClick={() => onChange([])}>全部</button>
+      {options.map((value) => (
+        <button key={value} aria-pressed={selected.includes(value)}
+          title={typeof value === "number" ? grades[value - 1] + "型" : undefined}
+          onClick={() => onChange((prev) => toggleChoice(prev, value, options.length))}>
+          {value}
+        </button>
+      ))}
+    </div>
+  );
+}
+
 function MarketBoard({ now, board }) {
   const isMateria = board === boards.materia;
-  const [category, setCategory] = useState("");
-  const [grade, setGrade] = useState("");
+  const [selectedTypes, setTypes] = useState([]);
+  const [selectedGrades, setGrades] = useState([]);
+  const tableRef = React.useRef(null);
+  React.useLayoutEffect(() => {
+    if (isMateria) tableRef.current.scrollTop = 0;
+  }, [isMateria, selectedTypes, selectedGrades]);
   const [entry, setEntry] = useState(() => readBoard(board.key));
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const sorting = useSorting(isMateria ? "grade" : "volume", "descending");
   // mapRows restores grade order before the stable sort, including tied and missing values.
   const rows = rank(
-    isMateria ? materiaRows(entry?.rows, category, grade) : mapRows(entry?.rows),
+    isMateria ? materiaRows(entry?.rows, selectedTypes, selectedGrades) : mapRows(entry?.rows),
     null,
     "",
     "",
@@ -202,31 +223,32 @@ function MarketBoard({ now, board }) {
   }, [updateBoard]);
   return (
     <>
-      <h1>{board.title}</h1>
-      <p>繁中服全服市場 · {board.subtitle}</p>
-      <div className="controls">
+      {!isMateria && (
+        <>
+          <h1>{board.title}</h1>
+          <p>繁中服全服市場 · {board.subtitle}</p>
+        </>
+      )}
+      <div className={isMateria ? "controls materia-tools" : "controls"}>
         {isMateria && (
           <>
-            {["", "戰鬥", "能工巧匠"].map((group) => (
-              <button key={group} aria-pressed={category === group}
-                onClick={() => setCategory(group)}>
-                {group || "全部"}
-              </button>
-            ))}
-            <label>
-              型號{" "}
-              <select value={grade} onChange={(e) => setGrade(e.target.value)}>
-                <option value="">全部型號</option>
-                {grades.map((label, i) => (
-                  <option key={label} value={i + 1}>{label}型</option>
-                ))}
-              </select>
-            </label>
+            <h1>{board.title}</h1>
+            <span>繁中服全服 · {rows.length} 項</span>
+            {groups.map(({ label, values }) => {
+              const active = values.length === selectedTypes.length &&
+                values.every((type) => selectedTypes.includes(type));
+              return (
+                <button key={label} aria-pressed={active}
+                  onClick={() => setTypes(active ? [] : values)}>
+                  {label}
+                </button>
+              );
+            })}
+            <button onClick={() => { setTypes([]); setGrades([]); }}>重設篩選</button>
             <button aria-pressed={sorting.sort === "grade"}
               onClick={() => sorting.changeSort("grade")}>
               按型號 {sorting.sort !== "grade" ? "↕" : sorting.direction === "ascending" ? "↑" : "↓"}
             </button>
-            <span>{rows.length} 項</span>
           </>
         )}
         <button
@@ -242,6 +264,12 @@ function MarketBoard({ now, board }) {
           {loading && (entry ? " · 更新中…" : "正在取得最新行情")}
         </span>
       </div>
+      {isMateria && (
+        <div className="materia-filters">
+          <FilterButtons label="型號" options={gradeNumbers} selected={selectedGrades} onChange={setGrades} />
+          <FilterButtons label="種類" options={types} selected={selectedTypes} onChange={setTypes} />
+        </div>
+      )}
       {!loading && entry && now - Date.parse(entry.time) > 3600000 && (
         <strong>快取已超過 1 小時。</strong>
       )}
@@ -250,7 +278,8 @@ function MarketBoard({ now, board }) {
         <p role="alert">部分{board.title}查無行情，已用 — 標示。</p>
       )}
       <div
-        className="table maps"
+        ref={tableRef}
+        className={isMateria ? "table maps materia-table" : "table maps"}
         tabIndex={0}
         role="region"
         aria-label={board.title + "行情"}
