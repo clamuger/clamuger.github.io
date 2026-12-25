@@ -4,9 +4,9 @@ import { maps, mapRows } from "./maps.js";
 import { loadItems, version } from "./ventures.js";
 import React, { useState } from "react";
 import { createRoot } from "react-dom/client";
-import { defaultBasis, fmt, jobs, profit, rank, refresh } from "./market.js";
+import { isShardOrCrystal, defaultBasis, fmt, jobs, profit, rank, refresh } from "./market.js";
 import "./style.css";
-const columns = Object.entries({
+const allFields = Object.entries({
   name: "物品",
   qty: "採集量",
   volume: "日均銷量",
@@ -15,7 +15,8 @@ const columns = Object.entries({
   last: "最近成交價",
   profit: "單次收益",
 });
-const key = (j) => "retainer-v2-" + version + j;
+const columns = allFields.filter(([field]) => field !== "avg");
+const key = (j) => "retainer-v3-" + version + j;
 function cached(j) {
   try {
     return JSON.parse(localStorage.getItem(key(j))) ?? null;
@@ -69,14 +70,15 @@ function CopyName({ name }) {
     </>
   );
 }
-function MateriaIcon({ icon }) {
+function ItemIcon({ icon, lazy }) {
   const [failed, setFailed] = useState(false);
-  const path = "020000/" + String(icon).padStart(6, "0") + "_hr1.png";
+  const id = String(icon).padStart(6, "0");
+  const path = id.slice(0, -3) + "000/" + id + "_hr1.png";
   return (
-    <span className="materia-icon" aria-hidden="true">
+    <span className="item-icon" aria-hidden="true">
       {!failed && (
         <img
-          width="38" height="38" alt=""
+          loading={lazy ? "lazy" : "eager"} width="28" height="28" alt=""
           src={"https://xivapi.com/i/" + path}
           decoding="async" referrerPolicy="no-referrer"
           onError={() => setFailed(true)}
@@ -94,9 +96,11 @@ function MarketTable({ fields, rows, basis, sort, direction, changeSort }) {
             <th
               key={field}
               scope="col"
+              className={field === basis ? "price-basis" : undefined}
               aria-sort={field === sort ? direction : "none"}
             >
               <button type="button" onClick={() => changeSort(field)}>
+                {field === basis && <span className="basis-tag" aria-hidden="true">計價</span>}
                 {label}{" "}
                 <span aria-hidden="true">
                   {field !== sort ? "↕" : direction === "ascending" ? "↑" : "↓"}
@@ -110,7 +114,7 @@ function MarketTable({ fields, rows, basis, sort, direction, changeSort }) {
         {rows.map((r) => (
           <tr key={r.id}>
             <td title={r.failed ? "查價失敗" : undefined}>
-              {r.grade && <MateriaIcon icon={r.icon} />}
+              {r.icon > 0 && <ItemIcon key={r.icon} icon={r.icon} lazy={!!basis} />}
               {fields === columns || r.grade ? (
                 <CopyName key={r.name} name={r.name} />
               ) : (
@@ -128,7 +132,7 @@ function MarketTable({ fields, rows, basis, sort, direction, changeSort }) {
     </table>
   );
 }
-const mapFields = columns.filter(
+const mapFields = allFields.filter(
   ([field]) => field !== "qty" && field !== "profit",
 );
 const boards = {
@@ -303,6 +307,8 @@ function App() {
     [basis, B] = useState(defaultBasis),
     [min, M] = useState("500"),
     [max, X] = useState(""),
+    [showCrystals, setShowCrystals] = useState(true),
+    [gap, setGap] = useState(""),
     [requests, setRequests] = useState({}),
     [cache, C] = useState(() =>
       Object.fromEntries(jobs.map((j) => [j, cached(j)])),
@@ -325,7 +331,11 @@ function App() {
     };
   }, []);
   const failed = current?.rows.filter((x) => x.failed).length;
-  const rows = rank(current?.rows ?? [], basis, min, max, sort, direction);
+  const allRows = current?.rows ?? [];
+  const rows = rank(
+    showCrystals ? allRows : allRows.filter((item) => !isShardOrCrystal(item)),
+    basis, min, max, sort, direction, gap,
+  );
   const update = React.useCallback(async () => {
     if (pending.current.has(job)) return;
     pending.current.add(job);
@@ -335,7 +345,7 @@ function App() {
     let warning = "";
     try {
       const items = (await getCatalog()).filter((x) => x.job === job);
-      const rows = await refresh(items, report);
+      const rows = await refresh(items, report, { includeAverage: false });
       const entry = { rows, time: new Date().toISOString() };
       C((prev) => ({ ...prev, [job]: entry }));
       try {
@@ -388,11 +398,11 @@ function App() {
           <MarketBoard key={page} board={boards[page]} now={now} />
         ) : (
           <>
-            <h1>雇員最佳解</h1>
+            <div className="retainer-heading"><h1>雇員最佳解</h1>
             <p>
               繁中服全服市場 · NQ 普通品質 · 最大採集量 × 選定單價（未扣稅）
-            </p>
-            <div className="controls">
+            </p></div>
+            <div className="controls retainer-controls">
               {jobs.map((j) => (
                 <button
                   key={j}
@@ -404,12 +414,16 @@ function App() {
                   {j}
                 </button>
               ))}
+              <button type="button" className="crystal-toggle"
+                onClick={() => setShowCrystals((show) => !show)}>
+                {showCrystals ? "隱藏碎晶／水晶" : "顯示碎晶／水晶"}
+              </button>
+              {current && <span aria-live="polite">{rows.length} 項</span>}
             </div>
-            <div className="controls">
+            <div className="controls retainer-controls">
               <label>
                 計價基準{" "}
                 <select value={basis} onChange={(e) => B(e.target.value)}>
-                  <option value="avg">全服平均價格</option>
                   <option value="low">最低在售價</option>
                   <option value="last">最近成交價</option>
                 </select>
@@ -434,6 +448,11 @@ function App() {
                   onChange={(e) => X(e.target.value)}
                 />
               </label>
+              <label title="最低在售價與最近成交價的絕對差額，缺任一價格時排除">
+                價差超過{" "}
+                <input type="number" min="0" step="any" placeholder="不限"
+                  value={gap} onChange={(e) => setGap(e.target.value)} /> Gil
+              </label>
               <button
                 className="search-button"
                 disabled={busy}
@@ -442,7 +461,7 @@ function App() {
                 {busy ? status : "搜尋"}
               </button>
             </div>
-            <p aria-live="polite">
+            <p className="retainer-status" aria-live="polite">
               {current
                 ? "更新時間：" + new Date(current.time).toLocaleString()
                 : "尚無已驗證市場資料"}
@@ -457,7 +476,8 @@ function App() {
               <p role="alert">上限不可低於下限</p>
             )}
             {error && <p role="alert">{error}</p>}
-            <div className="table">
+            {gap !== "" && Number(gap) < 0 && <p role="alert">價差不可為負數</p>}
+            <div className="table retainer-table">
               <MarketTable
                 rows={rows}
                 fields={columns}
@@ -471,7 +491,7 @@ function App() {
                   的繁中資料，之後優先使用本機快取。
                 </section>
               ) : (
-                !rows.length && <section>沒有符合銷量條件的物品。</section>
+                !rows.length && <section>沒有符合篩選條件的物品。</section>
               )}
             </div>
           </>
@@ -486,7 +506,7 @@ function App() {
           · © SQUARE ENIX CO., LTD. All Rights Reserved.
           <br />
           市場資料：<a href="https://universalis.app/">Universalis</a> ·
-          {page === "materia" && <>物品圖示：<a href="https://xivapi.com/">XIVAPI</a> · </>}
+          {(page === "materia" || page === "retainer") && <>物品圖示：<a href="https://xivapi.com/">XIVAPI</a> · </>}
           靈感來源：
           <a href="https://beherw.github.io/FFXIV_Market/">
             FFXIV Market by beherw

@@ -18,17 +18,17 @@ try {
     ({ jobs, version }) => {
       for (const job of jobs) {
         const rows = [1234.4, 1234.1, null].map((v, i) => ({
-          id: i,
+          id: [2, 8, 14][i],
           name: job + ["B", "A", "C"][i],
           level: 12,
           qty: [10, 2, 15][i],
           volume: [500, 499.99, null][i],
           low: v,
           last: [3, 50, null][i],
-          avg: v,
+          icon: 20001,
         }));
         localStorage.setItem(
-          "retainer-v2-" + version + job,
+          "retainer-v3-" + version + job,
           JSON.stringify({ time: new Date(), rows }),
         );
       }
@@ -54,32 +54,44 @@ try {
   assert.equal(await page.locator("tbody tr").count(), 2);
   await floor.fill("");
   assert.equal(await page.locator("tbody tr").count(), 3);
+  await page.getByRole("button", {name: "隱藏碎晶／水晶"}).click();
+  assert.deepEqual(await page.locator("tbody .item-name").allTextContents(), [jobs.at(-1) + "C"]);
+  await page.getByRole("button", {name: "顯示碎晶／水晶"}).click();
+  const gap = page.getByRole("spinbutton").last();
+  assert.equal(await gap.inputValue(), "");
+  await gap.fill("1200");
+  assert.equal(await page.locator("tbody tr").count(), 1);
+  await gap.fill("");
+  assert.equal(await page.locator("tbody tr").count(), 3);
+  assert.equal(await page.locator("tbody img").count(), 3);
+  assert.equal(await page.locator("select option").count(), 2);
   const profitHeader = page.locator("th").last();
   const basis = page.locator("select").first();
   const revenues = page.locator("tbody td:last-child");
   for (const job of jobs) {
     await page.getByRole("button", { name: job, exact: true }).click();
     assert.equal(await basis.inputValue(), "last");
+    assert.match(await page.locator("th.price-basis").innerText(), /最近成交價/);
     assert.equal(await page.locator("select").count(), 1);
     assert.equal(await page.getByLabel("反轉排序方向").count(), 0);
-    assert.equal(await page.locator("th button").count(), 7);
+    assert.equal(await page.locator("th button").count(), 6);
     assert.match(await profitHeader.innerText(), /單次收益.*↓/);
     assert.equal(await profitHeader.getAttribute("aria-sort"), "descending");
     assert.deepEqual(await revenues.allTextContents(), ["100", "30", "—"]);
-    await basis.selectOption("avg");
+    await basis.selectOption("low");
     assert.deepEqual(await revenues.allTextContents(), [
       "12,344",
       "2,468",
       "—",
     ]);
-    await basis.selectOption("low");
+    assert.match(await page.locator("th.price-basis").innerText(), /最低在售價/);
     await basis.selectOption("last");
     assert.deepEqual(await revenues.allTextContents(), ["100", "30", "—"]);
   }
-  await basis.selectOption("avg");
+  await basis.selectOption("low");
   for (const job of jobs) {
     await page.getByRole("button", { name: job, exact: true }).click();
-    const fields = ["name", "qty", "volume", "avg", "low", "last", "profit"];
+    const fields = ["name", "qty", "volume", "low", "last", "profit"];
     for (const [i, field] of fields.entries()) {
       const th = page.locator("th").nth(i);
       for (const asc of [i === 0, i !== 0]) {
@@ -89,7 +101,7 @@ try {
           asc ? "ascending" : "descending",
         );
         assert((await th.innerText()).includes(asc ? "↑" : "↓"));
-        assert.equal(await page.locator('th[aria-sort="none"]').count(), 6);
+        assert.equal(await page.locator('th[aria-sort="none"]').count(), 5);
         const labels = await page.locator("tbody .item-name").allTextContents();
         const order =
           field === "last"
@@ -118,9 +130,9 @@ try {
         .first()
         .locator(".item-name,td:not(:first-child)")
         .allTextContents(),
-      [job + "B", "10", "500", "1,234", "1,234", "3", "12,344"],
+      [job + "B", "10", "500", "1,234", "3", "12,344"],
     );
-    console.log(job, "7 columns × 2 directions passed");
+    console.log(job, "6 columns × 2 directions passed");
   }
 
   for (const width of [1280, 360]) {

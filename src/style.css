@@ -315,27 +315,27 @@ button:hover:not([aria-pressed="true"]):not(th:not([aria-sort="none"]) button) {
 .filter-row button[aria-pressed="true"] {
   font-weight: 700;
 }
-.materia-table {
+:is(.materia-table, .retainer-table) {
   max-height: max(50vh, calc(100dvh - 184px));
 }
-.materia-table th button {
+:is(.materia-table, .retainer-table) th button {
   min-height: 34px;
   padding-block: 7px;
 }
-.materia-table td { padding-block: 3px; }
-.materia-table .copy {
+:is(.materia-table, .retainer-table) td { padding-block: 3px; }
+:is(.materia-table, .retainer-table) .copy {
   min-height: 26px;
   padding: 2px 7px;
   vertical-align: middle;
 }
-.materia-icon {
+.item-icon {
   display: inline-block;
   vertical-align: middle;
   width: 28px;
   height: 28px;
   margin-right: 8px;
 }
-.materia-icon img {
+.item-icon img {
   display: block;
   width: 100%;
   height: 100%;
@@ -345,7 +345,53 @@ button:hover:not([aria-pressed="true"]):not(th:not([aria-sort="none"]) button) {
   .materia-tools span:last-child { margin-left: 0; }
   .filter-row { gap: 4px; }
   .filter-row button, .materia-tools button { min-width: 32px; padding-inline: 6px; }
-  .materia-table .copy { min-height: 30px; margin-left: 5px; }
-  .materia-icon { width: 24px; height: 24px; margin-right: 5px; }
-  .materia-table { max-height: 60dvh; }
+  :is(.materia-table, .retainer-table) .copy { min-height: 30px; margin-left: 5px; }
+  .item-icon { width: 24px; height: 24px; margin-right: 5px; }
+  :is(.materia-table, .retainer-table) { max-height: 60dvh; }
 }
+
+.retainer-heading {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 6px 16px;
+}
+.retainer-heading h1 { font-size: 25px; margin: 0; }
+.retainer-heading p, .retainer-status {
+  color: var(--muted);
+  font-size: 14px;
+  margin: 0;
+}
+.retainer-controls { margin: 10px 0; gap: 8px 14px; }
+.retainer-controls :is(input, select, button) {
+  min-height: 34px;
+  padding-block: 5px;
+}
+.retainer-status { margin-bottom: 10px; }
+.retainer-table th.price-basis button {
+  background: #503d1e;
+  color: #ffe3a4;
+  box-shadow: inset 0 -3px #ffc65a;
+}
+.basis-tag {
+  display: inline-block;
+  margin-right: 6px;
+  padding: 1px 5px;
+  background: #ffcf72;
+  color: #382508;
+  font-size: 12px;
+  border-radius: 4px;
+}
+.retainer-table th.price-basis[aria-sort]:not([aria-sort="none"]) button {
+  background: var(--selection);
+  color: var(--active);
+}
+@media (min-width: 651px) {
+  .retainer-table { max-height: max(50vh, calc(100dvh - 210px)); }
+}
+
+.retainer-controls .crystal-toggle {
+  border-color: var(--link);
+  color: var(--link);
+}
+.retainer-controls .crystal-toggle:hover { color: white; }
