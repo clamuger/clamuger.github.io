@@ -27,6 +27,8 @@ import {
 import { Bounds } from './bounds';
 import { FinishSolver } from './finish';
 import { applyMove, movesFor } from './moves';
+// Modified for Clamuger: rank finished candidates by guaranteed quality when requested.
+import { minimumQuality } from '../minimum';
 import { seedRotations } from './seedRotations';
 
 /** 鬆弛後的剩餘預算低於此值時，再做一次進展可行性檢查 */
@@ -270,7 +272,7 @@ export function solve(settings: Settings, opts: SolveOptions = {}): SolveResult 
     if (end < 0 || steps[end].error) continue;
     const actions = rotation.slice(0, end + 1);
     const secs = actions.reduce<number>((total, action) => total + defaultWait(action), 0);
-    const q = Math.min(steps[end].state.qual, T);
+    const q = settings.guarantee ? minimumQuality(actions, settings) : Math.min(steps[end].state.qual, T);
     if (!best || better(q, actions.length, secs, best.q, best.steps, best.secs)) {
       best = { q, steps: actions.length, secs, actions };
     }
@@ -392,7 +394,10 @@ export function solve(settings: Settings, opts: SolveOptions = {}): SolveResult 
       const nq = Math.min(OUT.qual, T);
       if (OUT.prog >= maxProg) {
         if (!best || better(nq, ng, ns, best.q, best.steps, best.secs)) {
-          best = { q: nq, steps: ng, secs: ns, actions: [...getPath(), ...moves[m]] };
+          const actions = [...getPath(), ...moves[m]];
+          const score = settings.guarantee ? minimumQuality(actions, settings) : nq;
+          if (!best || better(score, ng, ns, best.q, best.steps, best.secs))
+            best = { q: score, steps: ng, secs: ns, actions };
         }
         continue;
       }
@@ -521,10 +526,10 @@ export function solve(settings: Settings, opts: SolveOptions = {}): SolveResult 
   return {
     actions: best.actions,
     final: sim.final,
-    quality: sim.final.qual,
+    quality: best.q,
     steps: best.actions.length,
     seconds: best.actions.reduce<number>((t, a) => t + defaultWait(a), 0),
-    optimal,
+    optimal: !settings.guarantee && optimal,
     nodes: expanded,
     elapsedMs: Date.now() - t0,
     upperBound: Math.max(rootUB, sim.final.qual),
@@ -604,7 +609,10 @@ function beamSearch(
           if (!best || better(q, ng, secs, best.q, best.steps, best.secs)) {
             const path = [m];
             for (let node = b; node.parent; node = node.parent) path.push(node.move);
-            best = { q, steps: ng, secs, actions: path.reverse().flatMap((i) => moves[i]) };
+            const actions = path.reverse().flatMap((i) => moves[i]);
+            const score = settings.guarantee ? minimumQuality(actions, settings) : q;
+            if (!best || better(score, ng, secs, best.q, best.steps, best.secs))
+              best = { q: score, steps: ng, secs, actions };
           }
           continue;
         }

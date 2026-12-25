@@ -17,5 +17,21 @@ test("IL750 thresholds, simulation and macro blocks",async()=>{
     const easy=run({...v,progress:1,initial:100,quality:100,cp:0});
     assert.equal(easy.count,1);
     assert.ok(easy.optimal);
+    const safe={...v,guarantee:true,seconds:0.5,progress:20,quality:500,initial:0};
+    assert.ok(check({...safe,canHq:false}));
+    assert.equal(run(safe).minimum,500);
+    assert.throws(()=>run({...safe,cp:0}),/未找到確保 HQ/);
+
+    const {minimumQuality}=await server.ssrLoadModule("/src/craft/minimum.js");
+    const {A}=await server.ssrLoadModule("/src/craft/sim/actions.ts");
+    const s={jobLevel:100,baseQuality:101,baseProgress:100,maxCp:600,
+      maxDurability:70,maxQuality:10000,maxProgress:500,allowed:Array(35).fill(true)};
+    const {Observe:O,BasicTouch:B}=A;
+    assert.equal(minimumQuality([B],s),101);
+    assert.equal(minimumQuality([O,B],s),101);
+    assert.equal(minimumQuality([O,O,B],s),50);
+    assert.equal(minimumQuality([O,B,B],s),212);
+    assert.equal(minimumQuality([O,O,B,O,O,B],s),105);
+    assert.equal(minimumQuality([A.TrainedEye],s),10000);
   } finally { await server.close(); }
 });

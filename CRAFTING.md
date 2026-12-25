@@ -21,3 +21,9 @@
 - [FF14Explore 固定版本](https://github.com/papa2415/FF14Explore/tree/4783ccfdca2aa9588a68274c7cc3eaf5bf297820) 提供 src/craft 內 sim 三個檔案、solver 五個檔案、data/types.ts 及 gamedata.json 的繁中技能名稱對照。保留 src/public/licenses 的 Apache 2.0 LICENSE 和 NOTICE。上游 scripts/build-data.mjs 可參考資料轉換，任務清單僅涵蓋宇宙探索。
 - [Raphael 原始碼](https://github.com/KonaeAkira/raphael-rs) 是上游模擬器與搜尋設計參考。本站 run.js 將已套用倍率的數值交給模擬器，worker.js 在背景搜尋。優先完工、最大化上限內品質、最少步數、最短等待。只在求解器回報 optimal 時標示已證明。重播每步並排除錯誤，輸出每段最多 15 行。
 - 交叉比對可用 [Raphael](https://www.raphael-xiv.com/) 或 [BestCraft 中文版](https://tnze.yyyy.games/#/)（[原始碼](https://github.com/Tnze/ffxiv-best-craft)、[巴哈繁中版討論](https://forum.gamer.com.tw/Co.php?bsn=17608&sn=118237)）。使用相同能力、配方、初期品質及掌握設定後求解，匯出前先核對繁中技能名稱。
+
+## 確保 HQ
+
+勾選後僅輸出最差狀態仍能完工並滿品質的巨集。資料庫配方核對 Recipe[38] CanHq，自訂配方需自行確認。限一般配方、能力與初期品質輸入正確、技能已解鎖且巨集逐步執行成功。無法涵蓋延遲、斷線或增益到期。
+
+src/craft/minimum.js 對每個技能分別保留四種狀態所能達到的最低累積品質。首步通常，通常後可為通常、高品質或最高品質，最高品質後必為低品質，高品質或低品質後回到通常。倍率依序為 1、1.5、4、0.5，於每步取整前套用。參考 [FF14Explore 的條件模擬](https://github.com/papa2415/FF14Explore/blob/4783ccfdca2aa9588a68274c7cc3eaf5bf297820/src/sim/expert.ts)。本地修改 sim/sim.ts 的品質倍率及 solver/solver.ts 的候選解評分。搜尋剪枝仍依通常狀態，可能漏掉可行解，所以未找到時不宣稱無解，找到時也不保證最短。輸出前再驗算最低品質。

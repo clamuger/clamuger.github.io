@@ -3,7 +3,7 @@ import { read } from "../ventures.js";
 export const shirt = {
   name: "雀翎巧匠襯衫 · 裁縫 #37452", jobLevel:100, progress:10080, quality:19000,
   durability:70, progressDiv:170, qualityDiv:150, progressMod:90, qualityMod:75,
-  minCraft:5380, minControl:4650, initial:0, cap:9500
+  minCraft:5380, minControl:4650, initial:0, cap:9500, canHq:true
 };
 
 export function recipe(r, l, name) {
@@ -13,7 +13,7 @@ export function recipe(r, l, name) {
     name: name+" · "+["刻木","鍛鐵","鑄甲","雕金","製革","裁縫","鍊金","烹調"][r[2]]+" #"+r[0],
     jobLevel:+l[1], progress:value(4,27), quality, durability:value(10,29),
     progressDiv:+l[6], qualityDiv:+l[7], progressMod:+l[8], qualityMod:+l[9],
-    minCraft:+r[31], minControl:+r[32], initial:0, cap:Math.floor(quality*r[26]/100)
+    canHq:r[38]==="True", minCraft:+r[31], minControl:+r[32], initial:0, cap:Math.floor(quality*r[26]/100)
   };
 }
 
@@ -30,6 +30,7 @@ export async function catalog() {
 }
 
 export function check(v) {
+  if(v.guarantee && (!v.canHq || !v.quality)) return "確保 HQ 只適用於可製作 HQ 的一般配方，請確認配方或關閉此選項。";
   const gaps = [["作業精度", v.minCraft-v.craftsmanship],["加工精度",v.minControl-v.control]]
     .filter(([,d])=>d>0).map(([k,d])=>k+" 還差 "+d);
   if(gaps.length) return gaps.join("、");

@@ -64,7 +64,9 @@ export const sshChargesOf = (x: number) => x & 7;
 export const sshActiveOf = (x: number) => (x >>> 3) & 3;
 
 // ---- 設定 ------------------------------------------------------------------
+// Modified for Clamuger: optional worst-case HQ scoring.
 export interface Settings {
+  guarantee?: boolean;
   maxCp: number;
   maxDurability: number;
   maxProgress: number;
@@ -239,12 +241,12 @@ export function progressGain(a: ActionId, eff: number, dur: number, s: Settings)
   return Math.floor((s.baseProgress * am * em) / 1000);
 }
 
-export function qualityGain(a: ActionId, eff: number, qual: number, s: Settings): number {
+export function qualityGain(a: ActionId, eff: number, qual: number, s: Settings, factor = 1): number {
   if (a === A.TrainedEye) return Math.max(0, s.maxQuality - qual);
   const am = qualityEff(a, eff);
   if (am === 0) return 0;
   const em = (iqOf(eff) + 10) * (10 + ((eff & GS_M) !== 0 ? 10 : 0) + ((eff & INN_M) !== 0 ? 5 : 0));
-  return Math.floor((s.baseQuality * am * em * 2) / 20000);
+  return Math.floor((s.baseQuality * am * em * factor) / 10000);
 }
 
 /** 檢查技能能否使用（不含 CP / 是否已完成），回傳錯誤代碼或 0 */
