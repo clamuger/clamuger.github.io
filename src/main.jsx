@@ -314,6 +314,7 @@ function App() {
   const [page, P] = useState(route);
   const sorting = useSorting("profit", "descending");
   const { sort, direction } = sorting;
+  const canToggleCrystals = job === "採礦" || job === "園藝";
   const current = cache[job];
   const pending = React.useRef(new Set());
   const { status, error } = requests[job] ?? {};
@@ -331,7 +332,7 @@ function App() {
   const failed = current?.rows.filter((x) => x.failed).length;
   const allRows = current?.rows ?? [];
   const rows = rank(
-    showCrystals ? allRows : allRows.filter((item) => !isShardOrCrystal(item)),
+    !canToggleCrystals || showCrystals ? allRows : allRows.filter((item) => !isShardOrCrystal(item)),
     basis, min, max, sort, direction, gap,
   );
   const update = React.useCallback(async () => {
@@ -413,6 +414,8 @@ function App() {
                 </button>
               ))}
               <button type="button" className="crystal-toggle"
+                disabled={!canToggleCrystals}
+                title={canToggleCrystals ? undefined : "僅採礦與園藝可用"}
                 onClick={() => setShowCrystals((show) => !show)}>
                 {showCrystals ? "隱藏碎晶／水晶" : "顯示碎晶／水晶"}
               </button>

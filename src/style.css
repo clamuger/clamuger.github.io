@@ -394,7 +394,12 @@ button:hover:not([aria-pressed="true"]):not(th:not([aria-sort="none"]) button) {
   border-color: var(--link);
   color: var(--link);
 }
-.retainer-controls .crystal-toggle:hover { color: white; }
+.retainer-controls .crystal-toggle:enabled:hover { color: white; }
+.retainer-controls .crystal-toggle:disabled {
+  cursor: not-allowed;
+  filter: grayscale(1);
+  opacity: 0.5;
+}
 
 .retainer-gap, .retainer-gap label {
   display: flex;
