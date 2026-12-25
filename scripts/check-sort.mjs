@@ -60,7 +60,9 @@ try {
   const gap = page.getByRole("spinbutton").last();
   assert.equal(await gap.inputValue(), "");
   await gap.fill("1200");
-  assert.equal(await page.locator("tbody tr").count(), 1);
+  assert.deepEqual(await page.locator("tbody .item-name").allTextContents(), [jobs.at(-1) + "A"]);
+  await gap.fill("0");
+  assert.equal(await page.locator("tbody tr").count(), 0);
   await gap.fill("");
   assert.equal(await page.locator("tbody tr").count(), 3);
   assert.equal(await page.locator("tbody img").count(), 3);

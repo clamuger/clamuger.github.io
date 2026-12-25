@@ -6,16 +6,14 @@ import React, { useState } from "react";
 import { createRoot } from "react-dom/client";
 import { isShardOrCrystal, defaultBasis, fmt, jobs, profit, rank, refresh } from "./market.js";
 import "./style.css";
-const allFields = Object.entries({
+const columns = Object.entries({
   name: "物品",
   qty: "採集量",
   volume: "日均銷量",
-  avg: "全服平均價格",
   low: "最低在售價",
   last: "最近成交價",
   profit: "單次收益",
 });
-const columns = allFields.filter(([field]) => field !== "avg");
 const key = (j) => "retainer-v3-" + version + j;
 function cached(j) {
   try {
@@ -132,7 +130,7 @@ function MarketTable({ fields, rows, basis, sort, direction, changeSort }) {
     </table>
   );
 }
-const mapFields = allFields.filter(
+const mapFields = columns.filter(
   ([field]) => field !== "qty" && field !== "profit",
 );
 const boards = {
@@ -345,7 +343,7 @@ function App() {
     let warning = "";
     try {
       const items = (await getCatalog()).filter((x) => x.job === job);
-      const rows = await refresh(items, report, { includeAverage: false });
+      const rows = await refresh(items, report);
       const entry = { rows, time: new Date().toISOString() };
       C((prev) => ({ ...prev, [job]: entry }));
       try {
@@ -448,11 +446,6 @@ function App() {
                   onChange={(e) => X(e.target.value)}
                 />
               </label>
-              <label title="最低在售價與最近成交價的絕對差額，缺任一價格時排除">
-                價差超過{" "}
-                <input type="number" min="0" step="any" placeholder="不限"
-                  value={gap} onChange={(e) => setGap(e.target.value)} /> Gil
-              </label>
               <button
                 className="search-button"
                 disabled={busy}
@@ -460,6 +453,18 @@ function App() {
               >
                 {busy ? status : "搜尋"}
               </button>
+            </div>
+            <div className="retainer-gap">
+              <label>
+                <span>最低在售價與最近成交價相差</span>
+                <span className="gap-limit">
+                  <input type="number" min="0" step="any" placeholder="不限"
+                    aria-label="最低在售價與最近成交價的最大價差（Gil）"
+                    aria-describedby="gap-help" value={gap}
+                    onChange={(e) => setGap(e.target.value)} /> Gil 以內
+                </span>
+              </label>
+              <span id="gap-help">留空不限，填 0 只看同價。設定上限後會排除缺價物品。</span>
             </div>
             <p className="retainer-status" aria-live="polite">
               {current

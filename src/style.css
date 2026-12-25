@@ -387,7 +387,7 @@ button:hover:not([aria-pressed="true"]):not(th:not([aria-sort="none"]) button) {
   color: var(--active);
 }
 @media (min-width: 651px) {
-  .retainer-table { max-height: max(50vh, calc(100dvh - 210px)); }
+  .retainer-table { max-height: max(50vh, calc(100dvh - 254px)); }
 }
 
 .retainer-controls .crystal-toggle {
@@ -395,3 +395,14 @@ button:hover:not([aria-pressed="true"]):not(th:not([aria-sort="none"]) button) {
   color: var(--link);
 }
 .retainer-controls .crystal-toggle:hover { color: white; }
+
+.retainer-gap, .retainer-gap label {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px 10px;
+}
+.retainer-gap { margin-bottom: 10px; }
+.gap-limit { white-space: nowrap; }
+.gap-limit input { min-height: 34px; padding-block: 5px; }
+#gap-help { color: var(--muted); font-size: 13px; }

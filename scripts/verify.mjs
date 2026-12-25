@@ -8,7 +8,7 @@ assert.deepEqual(
 );
 assert(items.every((r) => Number.isInteger(r.icon) && r.icon > 0));
 const rows = await refresh(
-  items.filter((x) => [5106, 5291, 5509, 4925].includes(x.id)), undefined, { includeAverage: false },
+  items.filter((x) => [5106, 5291, 5509, 4925].includes(x.id)),
 );
 console.table(rows);
 assert(rows.every((r) => !("avg" in r)));
@@ -38,7 +38,7 @@ console.table(prices);
 assert.equal(prices.length, 18);
 for (const row of prices) {
   assert(!row.failed, row.name);
-  const missing = ["volume", "avg", "low", "last"].filter(
+  const missing = ["volume", "low", "last"].filter(
     (k) => row[k] == null,
   );
   if (missing.length)
