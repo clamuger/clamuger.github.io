@@ -389,3 +389,9 @@ button:hover:not([aria-pressed="true"]):not(th:not([aria-sort="none"]) button) {
 @media (min-width: 651px) {
   .retainer-table { max-height: max(50vh, calc(100dvh - 210px)); }
 }
+
+.retainer-controls .crystal-toggle {
+  border-color: var(--link);
+  color: var(--link);
+}
+.retainer-controls .crystal-toggle:hover { color: white; }

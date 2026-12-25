@@ -4,7 +4,7 @@ import { maps, mapRows } from "./maps.js";
 import { loadItems, version } from "./ventures.js";
 import React, { useState } from "react";
 import { createRoot } from "react-dom/client";
-import { defaultBasis, fmt, jobs, profit, rank, refresh } from "./market.js";
+import { isShardOrCrystal, defaultBasis, fmt, jobs, profit, rank, refresh } from "./market.js";
 import "./style.css";
 const allFields = Object.entries({
   name: "物品",
@@ -307,6 +307,7 @@ function App() {
     [basis, B] = useState(defaultBasis),
     [min, M] = useState("500"),
     [max, X] = useState(""),
+    [showCrystals, setShowCrystals] = useState(true),
     [gap, setGap] = useState(""),
     [requests, setRequests] = useState({}),
     [cache, C] = useState(() =>
@@ -330,7 +331,11 @@ function App() {
     };
   }, []);
   const failed = current?.rows.filter((x) => x.failed).length;
-  const rows = rank(current?.rows ?? [], basis, min, max, sort, direction, gap);
+  const allRows = current?.rows ?? [];
+  const rows = rank(
+    showCrystals ? allRows : allRows.filter((item) => !isShardOrCrystal(item)),
+    basis, min, max, sort, direction, gap,
+  );
   const update = React.useCallback(async () => {
     if (pending.current.has(job)) return;
     pending.current.add(job);
@@ -409,6 +414,11 @@ function App() {
                   {j}
                 </button>
               ))}
+              <button type="button" className="crystal-toggle"
+                onClick={() => setShowCrystals((show) => !show)}>
+                {showCrystals ? "隱藏碎晶／水晶" : "顯示碎晶／水晶"}
+              </button>
+              {current && <span aria-live="polite">{rows.length} 項</span>}
             </div>
             <div className="controls retainer-controls">
               <label>

@@ -47,6 +47,3 @@ for (const row of prices) {
     );
 }
 assert(prices.some((r) => r.last != null));
-
-const probe = await fetch("https://universalis.app/api/v2/aggregated/"+encodeURIComponent("繁中服")+"/5106?fields=results.itemId,results.nq.minListing,results.nq.recentPurchase,results.nq.dailySaleVelocity,failedItems");
-console.log("PROJECTION",probe.status,Object.keys((await probe.json()).results?.[0]?.nq ?? {}).join(","));

@@ -18,7 +18,7 @@ try {
     ({ jobs, version }) => {
       for (const job of jobs) {
         const rows = [1234.4, 1234.1, null].map((v, i) => ({
-          id: i,
+          id: [2, 8, 14][i],
           name: job + ["B", "A", "C"][i],
           level: 12,
           qty: [10, 2, 15][i],
@@ -54,6 +54,9 @@ try {
   assert.equal(await page.locator("tbody tr").count(), 2);
   await floor.fill("");
   assert.equal(await page.locator("tbody tr").count(), 3);
+  await page.getByRole("button", {name: "隱藏碎晶／水晶"}).click();
+  assert.deepEqual(await page.locator("tbody .item-name").allTextContents(), [jobs.at(-1) + "C"]);
+  await page.getByRole("button", {name: "顯示碎晶／水晶"}).click();
   const gap = page.getByRole("spinbutton").last();
   assert.equal(await gap.inputValue(), "");
   await gap.fill("1200");

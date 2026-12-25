@@ -87,3 +87,8 @@ export async function refresh(
   if (result.every((x) => x.failed)) throw Error("查無可用市場回應");
   return result;
 }
+
+// TC Item IDs 2–7 are shards, 8–13 crystals, 14–19 clusters.
+export function isShardOrCrystal({ id }) {
+  return id >= 2 && id <= 13;
+}
