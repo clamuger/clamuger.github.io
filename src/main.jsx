@@ -133,7 +133,7 @@ const mapFields = columns.filter(
 );
 const boards = {
   maps: { key: "treasure-maps-v1", items: maps, title: "藏寶圖", subtitle: "陳舊的地圖 G1～G18" },
-  materia: { key: "materia-v1", items: materia, title: "魔晶石", subtitle: "戰鬥與能工巧匠 · 壹型～拾貳型" },
+  materia: { key: "materia-v2", items: materia, title: "魔晶石", subtitle: "戰鬥、能工巧匠與大地採集 · 壹型～拾貳型" },
 };
 function readBoard(key) {
   try {
@@ -379,7 +379,7 @@ function App() {
             <button onClick={() => nav("retainer")}>雇員最佳解 →</button>
             <p>查看 G1～G18 藏寶圖的繁中服行情。</p>
             <button onClick={() => nav("maps")}>藏寶圖 →</button>
-            <p>比較戰鬥與能工巧匠魔晶石壹型～拾貳型的行情。</p>
+            <p>比較戰鬥、能工巧匠與大地採集魔晶石壹型～拾貳型的行情。</p>
             <button onClick={() => nav("materia")}>魔晶石 →</button>
             <p>輸入職業能力與配方，產生繁中製作巨集。</p>
             <button onClick={() => nav("craft")}>製作巨集 →</button>
