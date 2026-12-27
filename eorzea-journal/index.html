@@ -2,7 +2,9 @@
 <style>
 *{box-sizing:border-box}body{margin:0;background:#0c121c;color:#ecf0f5;font:16px/1.5 system-ui,sans-serif;--gold:#f4cc89;--mint:#85dfca;--dim:#a4b2c6;--line:#2a3546;color-scheme:dark}main{max-width:1220px;margin:auto;padding:20px 4vw 40px}nav,header,.flex,h2,footer,.row,.tabs{display:flex;align-items:center;gap:12px}nav,footer,header,h2{justify-content:space-between}button,input,select,textarea{font:inherit;color:inherit;background:#1d293b;border:1px solid #344257;border-radius:9px;padding:8px 13px}button{cursor:pointer;font-size:14px}button:hover{filter:brightness(1.25);color:white;background:#344157}.primary,.primary:hover{background:var(--gold);color:#251d14;font-weight:bold;border:0}.brand{letter-spacing:3px;font-weight:bold;font-size:21px}.brand b{font-size:28px;color:var(--gold)}small,footer,.dim{color:var(--dim);font-size:13px}.brand small{letter-spacing:2px;font:12px Georgia;letter-spacing:2px}
 header{margin:20px 0 24px;position:relative;isolation:isolate;background:linear-gradient(115deg,#1c3145,#39516b 60%,#222e49);overflow:hidden;border-radius:18px;padding:24px 30px;border:1px solid #40516a}svg{position:absolute;inset:0;width:100%;height:100%;z-index:-1}h1{font-size:27px;margin:0 0 6px;letter-spacing:1px}header small{color:#cad8e9}#clock{font:36px monospace;letter-spacing:1px}.right{text-align:right}.grid{display:grid;grid-template-columns:1.35fr 1fr;gap:20px}section{background:#151e2c;border:1px solid var(--line);border-radius:15px;margin-bottom:18px;overflow:hidden}h2{font-size:18px;margin:0;padding:16px 19px}h2 span:first-letter{color:var(--gold)}.row{padding:11px 18px;border-top:1px solid var(--line);min-height:58px}.name{flex:1;text-align:left;font-size:16px;overflow-wrap:anywhere;min-width:0}.bare,.name,.tabs button{border:none;background:none;padding:4px;color:inherit}.bare{color:var(--dim)}.check{width:24px;height:24px;border-radius:7px;border:1.5px solid #63748d;padding:0;flex:none}.done .check{background:var(--mint);color:#10222b;border:none}.done .name{text-decoration:line-through;color:#8394aa}.tag{font-size:12px;color:#b9c9df;background:#233147;padding:3px 9px;border-radius:6px}.now{color:var(--gold);background:#413529}.tabs{margin-bottom:16px;gap:6px;flex-wrap:wrap}.tabs button{padding:7px 13px;color:var(--dim)}.tabs .active{color:var(--mint);background:#183437}.bar{background:#445569;height:5px;width:185px;margin-top:11px;border-radius:8px;overflow:hidden}.bar div{background:var(--mint);height:100%}.timer{padding:15px 20px;border-top:1px solid var(--line)}.digits{font:26px monospace;color:var(--mint)}.due{color:var(--gold)}.empty{padding:20px;text-align:center;border-top:1px solid var(--line);color:var(--dim);font-size:14px}dialog{width:min(430px,94%);background:#172232;color:inherit;border:1px solid #43526a;border-radius:16px;padding:22px}dialog::backdrop{background:#030914bd}label{display:block;color:#bbcadb;font-size:14px;margin:12px 0}input,select,textarea{width:100%;margin-top:5px}textarea{resize:vertical}footer{flex-wrap:wrap}#warn{color:var(--gold)}[hidden]{display:none!important}@media(max-width:830px){.grid{display:block}main{padding:14px}.brand small{display:none}header{padding:18px 14px}#clock{font-size:23px}h1{font-size:20px}.bar{width:125px}.row{gap:7px;padding:10px}.tabs button{padding:6px 9px}svg{opacity:.55}}
-.tabs select{width:auto;margin-top:0}.tag{white-space:nowrap}.row small{max-width:23%;overflow-wrap:anywhere}@media(min-width:831px){header{padding:16px 26px;margin:12px 0 16px}.row{min-height:49px;padding:7px 16px}h2{padding:10px 18px}}
+.priority{width:auto;margin:0;padding:3px 5px;font-size:13px;cursor:pointer;border:0;border-radius:6px}
+.p2{background:#4d2935;color:#ffb1b7}.p1{background:#443723;color:#ffda94}.p0{background:#233749;color:#abd4f7}
+.grid:has(#side:empty){grid-template-columns:1fr}.tag{white-space:nowrap}.row small{max-width:23%;overflow-wrap:anywhere}@media(min-width:831px){header{padding:16px 26px;margin:12px 0 16px}.row{min-height:49px;padding:7px 16px}h2{padding:10px 18px}}
 </style>
 <main><nav><div class="brand flex"><b>✧</b>星曆 <small>EORZEA JOURNAL</small></div><button class="primary" onclick="edit()">＋ 新增事項</button></nav>
 <header><svg viewBox="0 0 1000 160" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
@@ -25,21 +27,40 @@ header{margin:20px 0 24px;position:relative;isolation:isolate;background:linear-
 <label id="week">重置日<select id="day"></select></label>
 <label id="reset">重置時間（台灣時間）<input type="time" id="time" value="00:00" required></label>
 <div id="duration"><div class="flex"><label>小時<input id="hours" type="number" min="0" max="9999" value="18" required></label><label>分鐘<input id="minutes" type="number" min="0" max="59" value="0" required></label></div><small>儲存後按「開始」計時。變更時長會清除原有倒數。</small></div>
-<label id="category">分類（選填）<input id="cat" maxlength="20" list="cats"><datalist id="cats"></datalist></label>
+<label>優先順序<select id="priority"></select></label>
 <nav style="margin-top:20px"><button id="remove" type="button" class="bare" style="color:#efa7a7">刪除事項</button><button class="primary" style="margin-left:auto">儲存</button></nav></form></dialog>
 <script>
 const $=id=>document.getElementById(id),days='日一二三四五六',key='eorzea-journal-v1',D=86400000,offset=8*3600000,pad=n=>String(n).padStart(2,'0'),esc=s=>String(s).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;')
-let items=[],filter=0,editing=-1,stamp='',category=''
-function add(name,kind,cat='',day=0,time='00:00',mins=0){items.push({name,kind,cat,day,time,mins,end:0,done:null})}
-add('金碟迷你彩','daily','金碟',0,'23:00')
-add('冒險者分隊','daily','軍隊',0,'23:00')
-for(let n of ['仙人彩','時尚品鑑','金碟小遊戲'])add(n,'weekly','金碟',6)
-add('查稅','weekly','經商',0)
-for(let n of ['假面狂歡','多瑪飛地'])add(n,'weekly',n==='假面狂歡'?'戰鬥':'捐贈',2,'16:00')
-add('藏寶圖','timer','',0,'00:00',1080)
-add('收潛艇','timer')
-function valid(a){return Array.isArray(a)&&a.every(t=>t&&typeof t.name==='string'&&typeof t.cat==='string'&&['daily','weekly','once','timer'].includes(t.kind)&&Number.isInteger(t.day)&&t.day>=0&&t.day<7&&/^([01]\d|2[0-3]):[0-5]\d$/.test(t.time)&&Number.isInteger(t.mins)&&t.mins>=0&&t.mins<600000&&Number.isFinite(t.end)&&(t.done===null||Number.isFinite(t.done)))}
-try{let a=JSON.parse(localStorage.getItem(key));if(valid(a))items=a}catch{$('warn').textContent='無法讀取進度，請使用備份。'}
+let items=[],filter=0,editing=-1,stamp=''
+function priorityOptions(value){
+ return [2,1,0].map(n=>`<option value="${n}" ${value===n?'selected':''}>${'低中高'[n]}</option>`).join('')
+}
+$('priority').innerHTML=priorityOptions(1)
+function priorityMenu(t,i){
+ return `<select class="priority p${t.priority}" aria-label="優先順序" onchange="items[${i}].priority=Number(this.value);save()">${priorityOptions(t.priority)}</select>`
+}
+function add(name,kind,day=0,time='00:00'){
+ items.push({name,kind,priority:1,day,time,mins:0,end:0,done:null})
+}
+for(let n of ['金碟迷你彩','冒險者分隊','藏寶圖','收潛艇'])add(n,'daily',0,'23:00')
+for(let n of ['仙人彩','時尚品鑑','金碟小遊戲'])add(n,'weekly',6)
+add('查稅','weekly')
+for(let n of ['假面狂歡','多瑪飛地'])add(n,'weekly',2,'16:00')
+
+// Only legacy records lack priority. Keep newly created timers even if names match.
+function upgrade(list){
+ const remaining=new Set(['藏寶圖','收潛艇'])
+ return list.map(t=>{
+  if(t.priority!==undefined)return t
+  if(t.kind==='timer'&&remaining.delete(t.name)){
+   Object.assign(t,{kind:'daily',time:'23:00',mins:0,end:0,done:null})
+  }
+  return {...t,priority:1}
+ })
+}
+
+function valid(a){return Array.isArray(a)&&a.every(t=>t&&typeof t.name==='string'&&(t.priority===undefined||[0,1,2].includes(t.priority))&&['daily','weekly','once','timer'].includes(t.kind)&&Number.isInteger(t.day)&&t.day>=0&&t.day<7&&/^([01]\d|2[0-3]):[0-5]\d$/.test(t.time)&&Number.isInteger(t.mins)&&t.mins>=0&&t.mins<600000&&Number.isFinite(t.end)&&(t.done===null||Number.isFinite(t.done)))}
+try{let a=JSON.parse(localStorage.getItem(key));if(valid(a))items=upgrade(a)}catch{$('warn').textContent='無法讀取進度，請使用備份。'}
 function save(){try{localStorage.setItem(key,JSON.stringify(items))}catch{$('warn').textContent='瀏覽器無法儲存，關閉前請匯出備份。'}render()}
 function cycle(t){
 if(t.kind==='once')return 1
@@ -48,24 +69,25 @@ return t.kind==='daily'?d:d-(d+4-t.day)%7}
 const done=t=>cycle(t)===t.done, today=()=>new Date(Date.now()+offset).getUTCDay()
 function toggle(i){let t=items[i];t.done=done(t)?null:cycle(t);save()}
 function block(k,title){
-let a=items.filter(t=>t.kind===k&&(!category||category===t.cat)&&(filter!==1||!done(t))&&(filter!==2||k==='daily'||t.day===today()))
-if(k==='weekly')a.sort((x,y)=>Number(y.day===today())-Number(x.day===today()))
+let a=items.filter(t=>t.kind===k&&(filter!==1||!done(t))&&(filter!==2||k==='daily'||t.day===today()))
+a.sort((x,y)=>y.priority-x.priority||(k==='weekly'?Number(y.day===today())-Number(x.day===today()):0))
 let html=a.map(t=>{
 let i=items.indexOf(t),ok=done(t),w=k==='weekly'
-return `<div class="row ${ok?'done':''}"><button class="check" role="checkbox" aria-checked="${ok}" aria-label="切換完成狀態" onclick="toggle(${i})">${ok?'✓':''}</button><button class="name" title="編輯" onclick="edit(${i})">${esc(t.name)}</button>${t.cat?'<small>'+esc(t.cat)+'</small>':''}${k==='once'?'':`<span class="tag ${w&&t.day===today()?'now':''}">${w?'週'+days[t.day]+' ':''}${t.time}</span>`}<button class="bare" aria-label="編輯" onclick="edit(${i})">⋯</button></div>`
+return `<div class="row ${ok?'done':''}"><button class="check" role="checkbox" aria-checked="${ok}" aria-label="切換完成狀態" onclick="toggle(${i})">${ok?'✓':''}</button><button class="name" title="編輯" onclick="edit(${i})">${esc(t.name)}</button>${priorityMenu(t,i)}${k==='once'?'':`<span class="tag ${w&&t.day===today()?'now':''}">${w?'週'+days[t.day]+' ':''}${t.time}</span>`}<button class="bare" aria-label="編輯" onclick="edit(${i})">⋯</button></div>`
 }).join('')
 return `<section><h2><span>${title}</span><small>${a.filter(done).length} / ${a.length}　<button class="bare" onclick="edit(-1,'${k}')" aria-label="新增">＋</button></small></h2>${html||'<div class="empty">'+(k==='once'&&!filter?'按 ＋ 加入想做的事，可一次貼上多行。':'目前沒有符合的事項')+'</div>'}</section>`
 }
 function start(i){let t=items[i];if(!t.mins)return edit(i);if(t.end>Date.now()&&!confirm('重新開始倒數？'))return;t.end=Date.now()+t.mins*60000;save()}
-function timers(){return '<section><h2><span>◷　倒數計時</span><button class="bare" onclick="edit(-1,\'timer\')">＋</button></h2>'+items.map((t,i)=>t.kind!=='timer'?'':`<div class="timer"><nav><button class="name" onclick="edit(${i})">${esc(t.name)}</button><button class="bare" onclick="edit(${i})">${t.mins?Math.floor(t.mins/60)+' 時 '+t.mins%60+' 分':'設定航程'}　⋯</button></nav><nav><span class="digits" id="count${i}"></span><button onclick="start(${i})">${!t.mins?'設定':t.end?'重新計時':'開始'}</button></nav></div>`).join('')+'</section>'}
+function timers(){
+const active=items.filter(t=>t.kind==='timer').sort((a,b)=>b.priority-a.priority)
+if(!active.length)return ''
+return '<section><h2><span>◷　倒數計時</span><button class="bare" onclick="edit(-1,\'timer\')">＋</button></h2>'+active.map(t=>{const i=items.indexOf(t);return `<div class="timer"><nav><button class="name" onclick="edit(${i})">${esc(t.name)}</button>${priorityMenu(t,i)}<button class="bare" onclick="edit(${i})">${t.mins?Math.floor(t.mins/60)+' 時 '+t.mins%60+' 分':'設定航程'}　⋯</button></nav><nav><span class="digits" id="count${i}"></span><button onclick="start(${i})">${!t.mins?'設定':t.end?'重新計時':'開始'}</button></nav></div>`}).join('')+'</section>'}
 function render(){
-let cats=[...new Set(items.map(t=>t.cat).filter(Boolean))]
-if(!cats.includes(category))category=''
-$('tabs').innerHTML=['全部','未完成','今日安排','心願清單'].map((s,i)=>`<button class="${filter===i?'active':''}" onclick="filter=${i};render()">${s}</button>`).join('')+'<select aria-label="分類" style="margin-left:auto;font-size:13px" onchange="category=this.value;render()"><option value="">所有分類</option>'+cats.map(c=>'<option '+(category===c?'selected':'')+'>'+esc(c)+'</option>').join('')+'</select>'
+$('tabs').innerHTML=['全部','未完成','今日安排','心願清單'].map((s,i)=>`<button class="${filter===i?'active':''}" onclick="filter=${i};render()">${s}</button>`).join('')
 let a=items.filter(t=>['daily','weekly'].includes(t.kind)),n=a.filter(done).length
 $('progress').textContent='例行事項已完成 '+n+' / '+a.length
 $('fill').style.width=100*n/(a.length||1)+'%'
-$('tasks').innerHTML=filter===3?block('once','✧　心願清單'):block('daily','☀　每日事項')+block('weekly','◇　每週事項')+'<small>標籤顯示清單重置時間。點名稱可編輯。</small>'
+$('tasks').innerHTML=filter===3?block('once','✧　心願清單'):block('daily','☀　每日事項')+block('weekly','◇　每週事項')+'<small>點高、中、低可調整優先順序，時間為清單重置時間。點名稱可編輯。</small>'
 $('side').innerHTML=timers()+(filter===3||filter===2?'':block('once','✧　心願清單'))
 stamp=signature();tick()
 }
@@ -88,20 +110,19 @@ $('day').innerHTML=[...days].map((d,i)=>'<option value="'+i+'">星期'+d+'</opti
 function fields(){
 let k=$('kind').value
 $('week').hidden=k!=='weekly';$('reset').hidden=!['daily','weekly'].includes(k)
-$('duration').hidden=k!=='timer';$('category').hidden=k==='timer'
+$('duration').hidden=k!=='timer'
 for(let id of ['hours','minutes'])$(id).disabled=k!=='timer'
 $('time').disabled=$('reset').hidden
 }
 $('kind').onchange=()=>{if(editing<0)$('time').value=$('kind').value==='daily'?'23:00':'00:00';fields()}
 function edit(i=-1,k='once'){
-editing=i;let t=items[i]||{name:'',kind:k,cat:category,day:today(),time:k==='daily'?'23:00':'00:00',mins:k==='timer'?60:0}
+editing=i;let t=items[i]||{name:'',kind:k,priority:1,day:today(),time:k==='daily'?'23:00':'00:00',mins:k==='timer'?60:0}
 $('title').textContent=i<0?'新增事項':'編輯事項'
 $('caption').textContent=i<0?'名稱（每行新增一項）':'名稱'
 $('names').value=t.name;$('names').rows=i<0?4:1
-for(let id of ['kind','cat','day','time'])$(id).value=t[id]
+for(let id of ['kind','priority','day','time'])$(id).value=t[id]
 $('hours').value=Math.floor(t.mins/60);$('minutes').value=t.mins%60
 $('remove').hidden=i<0
-$('cats').innerHTML=[...new Set(items.map(t=>t.cat))].map(c=>'<option>'+esc(c)+'</option>').join('')
 fields();$('modal').showModal()
 }
 $('form').onsubmit=e=>{
@@ -110,17 +131,17 @@ let names=$('names').value.split('\n').map(s=>s.trim()).filter(Boolean),old=item
 if(!names.length||old&&names.length!==1)return alert('請填寫名稱，編輯時限一項。')
 if(k==='timer'&&!mins)return alert('請輸入至少 1 分鐘。')
 for(let name of names){
-let t={name,kind:k,cat:k==='timer'?'':$('cat').value.trim(),time:$('time').value,day:+$('day').value,mins:k==='timer'?mins:0,end:0,done:null}
+let t={name,kind:k,priority:Number($('priority').value),time:$('time').value,day:+$('day').value,mins:k==='timer'?mins:0,end:0,done:null}
 if(old){
 if(old.kind===k&&old.mins===t.mins)t.end=old.end
 if(old.kind===k&&done(old))t.done=cycle(t)
 items[editing]=t
 }else items.push(t)
 }
-$('modal').close();filter=k==='once'?3:0;category='';save()
+$('modal').close();filter=k==='once'?3:0;save()
 }
 $('remove').onclick=()=>{if(confirm('刪除「'+items[editing].name+'」？')){items.splice(editing,1);$('modal').close();save()}}
 function backup(){let a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(items)],{type:'application/json'}));a.download='星曆.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000)}
-$('file').onchange=async e=>{let f=e.target.files[0];if(!f)return;try{let a=JSON.parse(await f.text());if(!valid(a))throw Error();if(confirm('用備份取代目前清單？')){items=a;filter=0;category='';save()}}catch{alert('無法讀取備份')}e.target.value=''}
+$('file').onchange=async e=>{let f=e.target.files[0];if(!f)return;try{let a=JSON.parse(await f.text());if(!valid(a))throw Error();if(confirm('用備份取代目前清單？')){items=upgrade(a);filter=0;save()}}catch{alert('無法讀取備份')}e.target.value=''}
 render();setInterval(tick,500)
 </script></html>
