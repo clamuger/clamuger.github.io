@@ -24,3 +24,28 @@ GitHub Pages 從 main 根目錄發布。將建置產生的 index.html 和 site/ 
 ## [製作巨集](https://clamuger.github.io/#/craft)
 
 一般配方搜尋、手動輸入和限時求解。開發前請讀 [公式、資料來源、授權及驗證案例](CRAFTING.md)。
+
+## [星曆手帳](https://clamuger.github.io/eorzea-journal/)
+
+從倉庫根目錄執行 `python -m http.server 8797 --bind 127.0.0.1`，開啟 `http://127.0.0.1:8797/eorzea-journal/`。星曆與 core/ 使用原生 ES 模組，GitHub Pages 直接發布這些檔案。測試用瀏覽器與正式站的儲存空間各自獨立。
+
+- 拖曳 ⠿ 或聚焦後按上下鍵，調整同清單、同優先度及同完成狀態的順序。陣列保留手動順序，畫面排序只作用於副本。完成的心願可手動封存，取消封存後仍為已完成。
+- 任務庫只提供範本。加入時複製內容，個人項目使用獨立 UUID，source 僅記錄來源。不得在啟動時把新範本寫進既有清單。舊版清單由 migrateLegacy 一次轉換，首次讀取後使用 ffxiv.journal，舊鍵保留。
+- 本機還原紀錄最多 10 份，與主資料共用瀏覽器網站儲存空間。清除網站資料前請匯出 JSON。
+
+### 新工具如何共用儲存與時間
+
+從 core/store.js 匯入 createStore，為每個工具指定固定且唯一的 key、initial、validate 和 migrations。migrations[0] 將無版本資料轉為第一版。新版本請在尾端追加轉換函式，保留舊轉換及測試。切勿因網站改版更換 key。讀取成功後才可寫入，遇到舊分頁衝突時保留編輯內容並提示使用者匯出。
+
+```js
+const store = createStore({
+  key: 'ffxiv.favorites',
+  initial: () => [],
+  validate: data => Array.isArray(data) && data.every(Number.isInteger),
+  migrations: [legacy => legacy]
+})
+const { data } = store.read()
+store.write([...data, 123])
+```
+
+encode 與 decode 處理外部 JSON。snapshots 回傳可供使用者選擇的舊資料，還原時用 write 寫回。subscribe(window, listener) 監聽分頁與歷史導覽事件，有未存草稿時先暫停重讀。core/game-time.js 提供台灣時間預設值、週期編號與完成判斷。執行 npm test 檢查升級、排序與重置邊界。
