@@ -23,7 +23,7 @@ header{margin:20px 0 24px;position:relative;isolation:isolate;background:linear-
 <div><h1 id="date"></h1><small id="progress"></small><div class="bar"><div id="fill"></div></div></div><div class="right"><div id="clock"></div><small id="et"></small></div></header>
 <div id="warn" role="alert"></div><div class="tabs" id="tabs"></div>
 <div class="grid"><div id="tasks"></div><div id="side"></div></div>
-<footer><a style="color:var(--mint)" href="/">← 工具箱首頁</a><span>台灣時間 UTC+8 · 進度儲存在此瀏覽器</span><div><button class="bare" onclick="backup()">匯出備份</button> · <button class="bare" onclick="$('file').click()">匯入備份</button><input type="file" id="file" hidden accept=".json"></div></footer>
+<footer><a style="color:var(--mint)" href="/">← 工具箱首頁</a><span>台灣時間 UTC+8 · <span id="storageStatus">進度儲存在此瀏覽器</span></span><div><button id="undo" class="bare" hidden onclick="restorePrevious()">還原上次變更</button> <button class="bare" onclick="backup()">匯出備份</button> · <button class="bare" onclick="$('file').click()">匯入備份</button><input type="file" id="file" hidden accept=".json"></div></footer>
 </main>
 <dialog id="modal"><form id="form"><nav><strong id="title"></strong><button type="button" class="bare" onclick="$('modal').close()">✕</button></nav>
 <label id="caption" for="names"></label><textarea id="names" required></textarea>
@@ -53,34 +53,123 @@ function add(name,kind,day=0,time='00:00'){
  items.push({name,kind,priority:1,day,time,mins:0,end:0,done:null})
 }
 for(let n of ['金碟迷你彩','冒險者分隊','藏寶圖','收潛艇'])add(n,'daily',0,'23:00')
-for(let n of ['仙人彩','時尚品鑑','金碟小遊戲'])add(n,'weekly',6)
+const goldNames=['仙人彩','時尚品鑑','金碟小遊戲']
+const goldTitle=goldNames.join('、')
+add(goldTitle,'weekly',6)
 add('查稅','weekly')
 for(let n of ['假面狂歡','多瑪飛地'])add(n,'weekly',2,'16:00')
 
 // Only legacy records lack priority. Keep newly created timers even if names match.
 function upgrade(list){
  const remaining=new Set(['藏寶圖','收潛艇'])
- return list.map(t=>{
+ const tasks=list.map(t=>{
   if(t.priority!==undefined)return t
   if(t.kind==='timer'&&remaining.delete(t.name)){
    Object.assign(t,{kind:'daily',time:'23:00',mins:0,end:0,done:null})
   }
   return {...t,priority:1}
  })
+ // Only merge the original weekly trio. Leave personal wishes and duplicates alone.
+ const group=goldNames.map(name=>tasks.find(t=>t.kind==='weekly'&&t.name===name&&!t.custom))
+ if(group.some(t=>!t)||tasks.some(t=>t.kind==='weekly'&&t.name===goldTitle))return tasks
+ const merged={...group[0],name:goldTitle,priority:Math.max(...group.map(t=>t.priority))}
+ merged.done=group.every(done)?cycle(merged):null
+ return tasks.flatMap(t=>t===group[0]?[merged]:group.includes(t)?[]:[t])
 }
 
 function valid(a){return Array.isArray(a)&&a.every(t=>t&&typeof t.name==='string'&&(t.priority===undefined||[0,1,2].includes(t.priority))&&['daily','weekly','once','timer'].includes(t.kind)&&Number.isInteger(t.day)&&t.day>=0&&t.day<7&&/^([01]\d|2[0-3]):[0-5]\d$/.test(t.time)&&Number.isInteger(t.mins)&&t.mins>=0&&t.mins<600000&&Number.isFinite(t.end)&&(t.done===null||Number.isFinite(t.done)))}
-try{let a=JSON.parse(localStorage.getItem(key));if(valid(a))items=upgrade(a)}catch{$('warn').textContent='無法讀取進度，請使用備份。'}
-function save(){try{localStorage.setItem(key,JSON.stringify(items))}catch{$('warn').textContent='瀏覽器無法儲存，關閉前請匯出備份。'}render()}
 function cycle(t){
 if(t.kind==='once')return 1
 let [h,m]=t.time.split(':').map(Number),d=Math.floor((Date.now()+offset-(h*60+m)*60000)/D)
 return t.kind==='daily'?d:d-(d+4-t.day)%7}
 const done=t=>cycle(t)===t.done, today=()=>new Date(Date.now()+offset).getUTCDay()
+// Keep the storage key stable across deployments. Never replace unreadable data with defaults.
+const mirror=key+'-backup', previous=key+'-previous'
+let loaded=null,dirty=false
+function decode(raw){
+ try{
+  const list=JSON.parse(raw)
+  return valid(list)?upgrade(list):null
+ }catch{return null}
+}
+function storageError(){
+ $('storageStatus').textContent='尚未儲存'
+ $('warn').textContent='無法寫入瀏覽器，請先匯出備份再關閉。'
+}
+function loadJournal(){
+ try{
+  loaded=localStorage.getItem(key)
+  const current=decode(loaded)
+  const copy=localStorage.getItem(mirror)
+  const recovered=current?null:decode(copy)
+  if(current||recovered){
+   items=current||recovered
+   const data=JSON.stringify(items)
+   if(data!==loaded){
+    if(loaded!==null)localStorage.setItem(current?previous:key+'-unreadable',loaded)
+    localStorage.setItem(key,data)
+    loaded=data
+   }
+   if(data!==copy)localStorage.setItem(mirror,data)
+   if(recovered)$('warn').textContent='已從此瀏覽器的自動備份還原清單。'
+  }else if(loaded!==null||copy!==null){
+   let records=[]
+   try{records=JSON.parse(loaded)}catch{}
+   items=Array.isArray(records)?upgrade(records.filter(t=>valid([t]))):[]
+   $('warn').textContent='清單格式異常，僅顯示可讀取的項目。已保留原始資料，可匯入備份。'
+   $('storageStatus').textContent='無法讀取清單'
+  }
+  $('undo').hidden=!decode(localStorage.getItem(previous))
+ }catch{storageError()}
+}
+function save(){
+ dirty=true
+ try{
+  const existing=localStorage.getItem(key)
+  if(existing!==loaded){
+   $('warn').textContent='其他分頁已更新，這次修改尚未儲存。請先匯出，再重新整理。'
+   $('storageStatus').textContent='尚未儲存'
+  }else{
+   const data=JSON.stringify(items)
+   if(!valid(items))throw Error()
+   if(existing!==null&&!decode(existing))localStorage.setItem(key+'-unreadable',existing)
+   else if(data!==existing){
+    localStorage.setItem(previous,existing??initial)
+    $('undo').hidden=false
+   }
+   localStorage.setItem(key,data)
+   loaded=data
+   localStorage.setItem(mirror,data)
+   dirty=false
+   $('storageStatus').textContent='已儲存於此瀏覽器'
+   $('warn').textContent=''
+  }
+ }catch{storageError()}
+ render()
+}
+function restorePrevious(){
+ const list=decode(localStorage.getItem(previous))
+ if(list&&confirm('還原上一次變更前的整份清單？')){
+  items=list
+  filter=0
+  save()
+ }
+}
+function syncJournal(){
+ if(dirty||$('modal').open)return
+ try{
+  if(localStorage.getItem(key)!==loaded){loadJournal();render()}
+ }catch{storageError()}
+}
+window.addEventListener('storage',syncJournal)
+window.addEventListener('pageshow',syncJournal)
+$('modal').addEventListener('close',syncJournal)
+const initial=JSON.stringify(items)
+loadJournal()
 function toggle(i){let t=items[i];t.done=done(t)?null:cycle(t);save()}
 function block(k,title){
 let a=items.filter(t=>t.kind===k&&(filter!==1||!done(t))&&(filter!==2||k==='daily'||t.day===today()))
-a.sort((x,y)=>y.priority-x.priority||(k==='weekly'?Number(y.day===today())-Number(x.day===today()):0))
+a.sort((x,y)=>Number(done(x))-Number(done(y))||y.priority-x.priority||(k==='weekly'?Number(y.day===today())-Number(x.day===today()):0))
 let html=a.map(t=>{
 let i=items.indexOf(t),ok=done(t),w=k==='weekly'
 return `<div class="row ${ok?'done':''}"><button class="check" role="checkbox" aria-checked="${ok}" aria-label="切換完成狀態" onclick="toggle(${i})">${ok?'✓':''}</button><button class="name" title="編輯" onclick="edit(${i})">${esc(t.name)}</button>${priorityMenu(t,i)}${k==='once'?'':`<span class="tag ${w&&t.day===today()?'now':''}">${w?'週'+days[t.day]+' ':''}${t.time}</span>`}<button class="bare" aria-label="編輯" onclick="edit(${i})">⋯</button></div>`
@@ -158,11 +247,17 @@ fields();$('modal').showModal()
 }
 $('form').onsubmit=e=>{
 e.preventDefault()
+try{
+ if(!dirty&&localStorage.getItem(key)!==loaded){
+  if(editing>=0)return alert('其他分頁已更新清單，請保留編輯內容後關閉視窗，再重新編輯。')
+  loadJournal()
+ }
+}catch{storageError()}
 let names=$('names').value.split('\n').map(s=>s.trim()).filter(Boolean),old=items[editing],k=$('kind').value,mins=+$('hours').value*60+ +$('minutes').value
 if(!names.length||old&&names.length!==1)return alert('請填寫名稱，編輯時限一項。')
 if(k==='timer'&&!mins)return alert('請輸入至少 1 分鐘。')
 for(let name of names){
-let t={name,kind:k,priority:Number($('priority').value),time:$('time').value,day:+$('day').value,mins:k==='timer'?mins:0,end:0,done:null}
+let t={name,kind:k,custom:old?!!old.custom:true,priority:Number($('priority').value),time:$('time').value,day:+$('day').value,mins:k==='timer'?mins:0,end:0,done:null}
 if(old){
 if(old.kind===k&&old.mins===t.mins)t.end=old.end
 if(old.kind===k&&done(old))t.done=cycle(t)
