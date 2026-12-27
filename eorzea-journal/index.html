@@ -5,6 +5,10 @@ header{margin:20px 0 24px;position:relative;isolation:isolate;background:linear-
 .priority{width:auto;margin:0;padding:3px 5px;font-size:13px;cursor:pointer;border:0;border-radius:6px}
 .p2{background:#4d2935;color:#ffb1b7}.p1{background:#443723;color:#ffda94}.p0{background:#233749;color:#abd4f7}
 .grid:has(#side:empty){grid-template-columns:1fr}.tag{white-space:nowrap}.row small{max-width:23%;overflow-wrap:anywhere}@media(min-width:831px){header{padding:16px 26px;margin:12px 0 16px}.row{min-height:49px;padding:7px 16px}h2{padding:10px 18px}}
+#presets{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-top:5px}
+#presets button{padding:8px 1px;font-size:13px}
+#presets strong{display:block;font-size:15px;font-variant-numeric:tabular-nums}
+#presets [aria-pressed=true]{color:var(--mint);background:#183437;border-color:var(--mint)}
 </style>
 <main><nav><div class="brand flex"><b>✧</b>星曆 <small>EORZEA JOURNAL</small></div><button class="primary" onclick="edit()">＋ 新增事項</button></nav>
 <header><svg viewBox="0 0 1000 160" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
@@ -23,6 +27,12 @@ header{margin:20px 0 24px;position:relative;isolation:isolate;background:linear-
 </main>
 <dialog id="modal"><form id="form"><nav><strong id="title"></strong><button type="button" class="bare" onclick="$('modal').close()">✕</button></nav>
 <label id="caption" for="names"></label><textarea id="names" required></textarea>
+<small id="preset-label">快速設定重置時間（台灣時間）</small>
+<div id="presets" role="group" aria-labelledby="preset-label">
+<button type="button" data-time="23:00">遊戲跨日<strong>每日 23:00</strong></button>
+<button type="button" data-time="16:00" data-day="2">每週任務<strong>週二 16:00</strong></button>
+<button type="button" data-time="04:00">軍團籌備<strong>每日 04:00</strong></button>
+</div>
 <label>類型<select id="kind"><option value="once">一次性心願</option><option value="daily">每日</option><option value="weekly">每週</option><option value="timer">倒數計時</option></select></label>
 <label id="week">重置日<select id="day"></select></label>
 <label id="reset">重置時間（台灣時間）<input type="time" id="time" value="00:00" required></label>
@@ -107,7 +117,28 @@ e.textContent=!t.end?'--:--:--':due?'已到時間':[Math.floor(s/3600),Math.floo
 document.title=(count?'('+count+') 倒數到期 ｜ ':'')+'星曆 ｜ 艾奧傑亞手帳'
 }
 $('day').innerHTML=[...days].map((d,i)=>'<option value="'+i+'">星期'+d+'</option>').join('')
+const presets=document.querySelectorAll('#presets button')
+for(const button of presets){
+ button.onclick=()=>{
+  const {day,time}=button.dataset
+  $('kind').value=day===undefined?'daily':'weekly'
+  if(day!==undefined)$('day').value=day
+  $('time').value=time
+  fields()
+ }
+}
+function highlightPreset(){
+ const kind=$('kind').value
+ for(const button of presets){
+  const {day,time}=button.dataset
+  const matches=day===undefined?kind==='daily':kind==='weekly'&&$('day').value===day
+  button.setAttribute('aria-pressed',String(matches&&$('time').value===time))
+ }
+}
+$('time').oninput=highlightPreset
+$('day').onchange=highlightPreset
 function fields(){
+highlightPreset()
 let k=$('kind').value
 $('week').hidden=k!=='weekly';$('reset').hidden=!['daily','weekly'].includes(k)
 $('duration').hidden=k!=='timer'
