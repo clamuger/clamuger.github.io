@@ -378,7 +378,7 @@ function App() {
         <button onClick={() => nav("retainer")}>雇員最佳解</button>
         <button onClick={() => nav("maps")}>藏寶圖</button>
         <button onClick={() => nav("materia")}>魔晶石</button>
-        <button onClick={() => nav("craft")}>製作巨集</button>
+        <button onClick={() => nav("craft")}>製作巨集 <small className="craft-beta">Beta 測試</small></button>
         <button onClick={() => location.assign("/eorzea-journal/")}>星曆手帳</button>
       </aside>
       <main>
@@ -392,7 +392,7 @@ function App() {
             <p>比較戰鬥、能工巧匠與大地採集魔晶石壹型～拾貳型的行情。</p>
             <button onClick={() => nav("materia")}>魔晶石 →</button>
             <p>輸入職業能力與配方，產生繁中製作巨集。</p>
-            <button onClick={() => nav("craft")}>製作巨集 →</button>
+            <button onClick={() => nav("craft")}>製作巨集 <small className="craft-beta">Beta 測試</small> →</button>
             <p>安排每日與每週事項，追蹤倒數和一次性心願。</p>
             <button onClick={() => location.assign("/eorzea-journal/")}>星曆手帳 →</button>
           </>

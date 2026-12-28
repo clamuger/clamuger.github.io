@@ -54,8 +54,9 @@ export default function Craft() {
   }
   const matches=query.trim()?items.filter(i=>i.name.includes(query.trim())).slice(0,20):[];
   return <div className="craft">
-    <h1>製作巨集</h1>
-    <p>一般配方 · 預設按通常狀態求解，先求完工，再提高品質、縮短步數與時間。請先練習製作。</p>
+    <h1>製作巨集 <small className="craft-beta">Beta 測試</small></h1>
+    <p><strong>產生的巨集尚未經遊戲內實測。</strong>請先用「練習製作」確認結果，再正式製作。</p>
+    <p>一般配方 · 預設按通常狀態求解，先求完工，再提高品質、縮短步數與時間。</p>
     <form onSubmit={calculate}>
       <section>
         <h2>職業能力</h2>
