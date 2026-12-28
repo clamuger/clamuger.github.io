@@ -1,3 +1,4 @@
+import { request } from "./request.js";
 import Papa from "papaparse";
 export const version = "8adc04cbe4eb469017025a80d9a439451805523d";
 const hashes = {
@@ -14,29 +15,9 @@ const hashes = {
   RetainerTaskNormal:
     "d1f774420858bbc31d340d05f7adff65c8c746d83ca76e797521490a13d6adae",
 };
-// Only retry temporary transport failures. Never replay the CSV visitor.
-async function download(sheet) {
-  const url = `https://raw.githubusercontent.com/thewakingsands/ffxiv-datamining-tc/${version}/${sheet}.csv`;
-  for (let attempt = 0; ; attempt++) {
-    let res;
-    try {
-      res = await fetch(url, { signal: AbortSignal.timeout(60000) });
-      if (res.ok) return await res.arrayBuffer();
-      throw Error("HTTP " + res.status);
-    } catch (error) {
-      const transient = res && !res.ok
-        ? [408, 429, 500, 502, 503, 504].includes(res.status)
-        : error instanceof TypeError;
-      if (!transient || attempt >= 3)
-        throw Error(`任務資料 ${sheet}.csv：${error.message}`, { cause: error });
-      const delay = 1000 * 2 ** attempt;
-      console.warn(`${sheet}.csv ${error.message}，${delay / 1000} 秒後重試`);
-      await new Promise(resolve => setTimeout(resolve, delay));
-    }
-  }
-}
 export async function read(sheet, visit) {
-  const bytes = await download(sheet);
+  const url = `https://raw.githubusercontent.com/thewakingsands/ffxiv-datamining-tc/${version}/${sheet}.csv`;
+  const bytes = await request(url, `任務資料 ${sheet}.csv`, 60000, "arrayBuffer");
   const digest = new Uint8Array(await crypto.subtle.digest("SHA-256", bytes));
   if (
     Array.from(digest, (x) => x.toString(16).padStart(2, "0")).join("") !==

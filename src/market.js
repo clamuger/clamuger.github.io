@@ -1,3 +1,4 @@
+import { request } from "./request.js";
 export const jobs = ["戰鬥", "採礦", "園藝", "捕魚"];
 export const defaultBasis = "last";
 export function profit(row, basis = defaultBasis) {
@@ -43,12 +44,13 @@ export function parseMarket(item) {
   };
 }
 async function get(path) {
-  const res = await fetch("https://universalis.app/api/v2/" + path, {
-    signal: AbortSignal.timeout(20000),
-    cache: "no-store",
-  });
-  if (!res.ok) throw Error("Universalis HTTP " + res.status);
-  return res.json();
+  return request(
+    "https://universalis.app/api/v2/" + path,
+    "Universalis " + path.split("/")[0],
+    20000,
+    "json",
+    { cache: "no-store" },
+  );
 }
 export async function refresh(
   items,
