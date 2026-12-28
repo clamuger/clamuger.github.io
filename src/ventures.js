@@ -1,6 +1,11 @@
 import Papa from "papaparse";
 export const version = "8adc04cbe4eb469017025a80d9a439451805523d";
 const hashes = {
+  WKSEmergencyMission: "a4efa5826a1c34424e96237f7b4cd60c62e5c9a6b3c82cfca68563acf64fc5c5",
+  WKSEmergencyMissionGroup: "8cf861ea7540e314ea30e5e9de8537107ed2fc90b6df98809f7f6fd903c7d33a",
+  WKSMissionLotterySpecialCond: "0c0eef2d7fc5a5b990df72f62b1426929174035d47788ce91eb7383b9a1cf2fb",
+  WKSMissionReward: "90efd9b532a334346d728e499f61e7583528e1a410d9eeb24b2601bc9de0cd8b",
+  WKSMissionUnit: "9ba37bb759b6a2eda837b1095daca88261c67b964f91ca1866e0aefaf0ed80de",
   Recipe: "940c1e225f7bf58781dd119bff66dbdd35aa78c68de0e65f72a8f175f8a852be",
   RecipeLevelTable: "4a1e15aaf315a5b9b83128bb565b801eb928ea02c6041ce897f64381268a9edf",
   Item: "f60cc66cfc99bf1ff485bd012c29909e934e1f9c4f037a81d0eab94e17385559",

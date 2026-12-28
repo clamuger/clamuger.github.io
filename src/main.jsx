@@ -1,4 +1,5 @@
 import Craft from "./Craft.jsx";
+import Cosmic from "./Cosmic.jsx";
 import { materia, grades, types, groups, toggleChoice, materiaRows } from "./materia.js";
 import { maps, mapRows } from "./maps.js";
 import { loadItems, version } from "./ventures.js";
@@ -24,7 +25,7 @@ function cached(j) {
 }
 function route() {
   return (
-    { "#/craft": "craft", "#/retainer": "retainer", "#/maps": "maps", "#/materia": "materia" }[location.hash] ?? "home"
+    { "#/cosmic/settings": "cosmicSettings", "#/cosmic": "cosmic", "#/craft": "craft", "#/retainer": "retainer", "#/maps": "maps", "#/materia": "materia" }[location.hash] ?? "home"
   );
 }
 function useSorting(initial, order) {
@@ -379,9 +380,11 @@ function App() {
         <button onClick={() => nav("maps")}>藏寶圖</button>
         <button onClick={() => nav("materia")}>魔晶石</button>
         <button onClick={() => nav("craft")}>製作巨集 <small className="craft-beta">Beta 測試</small></button>
+        <button onClick={() => nav("cosmic")}>宇宙探索預報</button>
         <button onClick={() => location.assign("/eorzea-journal/")}>星曆手帳</button>
       </aside>
       <main>
+        <Cosmic active={page === "cosmic" || page === "cosmicSettings"} settings={page === "cosmicSettings"} />
         {page === "home" ? (
           <>
             <h1>FFXIV 工具箱</h1>
@@ -393,10 +396,12 @@ function App() {
             <button onClick={() => nav("materia")}>魔晶石 →</button>
             <p>輸入職業能力與配方，產生繁中製作巨集。</p>
             <button onClick={() => nav("craft")}>製作巨集 <small className="craft-beta">Beta 測試</small> →</button>
+            <p>查詢星球天氣、限定任務與報酬，設定開放提醒。</p>
+            <button onClick={() => nav("cosmic")}>宇宙探索預報 →</button>
             <p>安排每日與每週事項，追蹤倒數和一次性心願。</p>
             <button onClick={() => location.assign("/eorzea-journal/")}>星曆手帳 →</button>
           </>
-        ) : page === "craft" ? <Craft /> : boards[page] ? (
+        ) : (page === "cosmic" || page === "cosmicSettings") ? null : page === "craft" ? <Craft /> : boards[page] ? (
           <MarketBoard key={page} board={boards[page]} now={now} />
         ) : (
           <>
