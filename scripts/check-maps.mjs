@@ -16,6 +16,7 @@ try {
     );
     p.setDefaultTimeout(10000);
     let calls = 0;
+    let failedQueries = 0;
     let fail = false;
     const volume = (i) => (i === 15 ? 16.1 : i === 16 ? 16.2 : i === 9 ? 1 : i);
     const byVolume = (asc) =>
@@ -39,7 +40,10 @@ try {
         maps.map((x) => x.id).join(","),
       );
       await gate.promise;
-      if (fail) return r.fulfill({ status: 503 });
+      if (fail) {
+        failedQueries++;
+        return r.fulfill({ status: 503 });
+      }
       return r.fulfill({
         json: {
           results: maps
@@ -147,13 +151,15 @@ try {
     assert.equal(await p.locator("input").first().inputValue(), "500");
     fail = true;
     await p.locator("aside").getByText("藏寶圖").click();
-    await p.getByText(/行情更新失敗/).waitFor();
+    await p.getByText(/行情更新失敗/).waitFor({ timeout: 15000 });
     assert.doesNotMatch(
       await p.locator("main").innerText(),
       /搜尋|重試|手動更新/,
     );
     assert.equal(await latest.innerText(), "118");
-    assert.equal(calls, 6);
+    // Only the aggregate request retries, never the data-center lookup.
+    assert.equal(failedQueries, 4);
+    assert.equal(calls, 9);
     fail = false;
     gate = pause();
     await p.locator("th button").first().click();
@@ -163,21 +169,21 @@ try {
     assert.equal(await latest.innerText(), "102");
     gate.resolve();
     await p.getByText(/更新中…/).waitFor({ state: "hidden" });
-    assert.equal(await latest.innerText(), "106");
+    assert.equal(await latest.innerText(), "109");
     assert.equal(await p.getByText(/行情更新失敗/).count(), 0);
     assert.deepEqual(
       await names.allTextContents(),
       maps.map((x) => x.name),
     );
-    assert.equal(calls, 8);
+    assert.equal(calls, 11);
     assert(await update.isEnabled());
     await update.click();
     await p
       .locator("tbody tr")
       .first()
-      .getByText("108", { exact: true })
+      .getByText("111", { exact: true })
       .waitFor();
-    assert.equal(calls, 10);
+    assert.equal(calls, 13);
     console.log(width, "map tests passed");
     await p.close();
   }
@@ -186,7 +192,7 @@ try {
     const [res] = await Promise.all([
       p.waitForResponse(
         (r) =>
-          r.request().method() === "GET" &&
+          r.ok() && r.request().method() === "GET" &&
           decodeURIComponent(r.url()).includes("/aggregated/繁中服/"),
       ),
       p.goto(url + "#/maps"),
