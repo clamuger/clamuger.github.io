@@ -1,3 +1,4 @@
+import Fashion from "./Fashion.jsx";
 import "../core/release-log.js";
 import { paths, tools } from "./tools.js";
 import Craft from "./Craft.jsx";
@@ -571,6 +572,8 @@ function App() {
             <button onClick={() => nav("retainer")}>雇員最佳解 →</button>
             <p>比較軍票兌換物品的市場變現效率與商店直售收益。</p>
             <button onClick={() => nav("seals")}>軍票最佳變現 →</button>
+            <p>依衣櫃收藏搭配時尚品鑑，查詢歷週提示與染色。</p>
+            <button onClick={() => nav("fashion")}>時尚品鑑 →</button>
             <p>查看 G1～G18 藏寶圖的繁中服行情。</p>
             <button onClick={() => nav("maps")}>藏寶圖 →</button>
             <p>比較戰鬥、能工巧匠與大地採集魔晶石壹型～拾貳型的行情。</p>
@@ -582,7 +585,7 @@ function App() {
             <p>安排每日與每週事項，追蹤倒數和一次性心願。</p>
             <button onClick={() => location.assign("/eorzea-journal/")}>星曆手帳 →</button>
           </>
-        ) : (page === "cosmic" || page === "cosmicSettings") ? null : page === "craft" ? <Craft /> : page === "seals" ? <SealBoard now={now} /> : boards[page] ? (
+        ) : (page === "cosmic" || page === "cosmicSettings") ? null : page === "fashion" ? <Fashion now={now} Icon={ItemIcon} Copy={CopyName} /> : page === "craft" ? <Craft /> : page === "seals" ? <SealBoard now={now} /> : boards[page] ? (
           <MarketBoard key={page} board={boards[page]} now={now} />
         ) : (
           <>
@@ -703,7 +706,7 @@ function App() {
           · © SQUARE ENIX CO., LTD. All Rights Reserved.
           <br />
           市場資料：<a href="https://universalis.app/">Universalis</a> ·
-          {(page === "materia" || page === "retainer" || page === "seals") && <>物品圖示：<a href="https://xivapi.com/">XIVAPI</a> · </>}
+          {(page === "fashion" || page === "materia" || page === "retainer" || page === "seals") && <>物品圖示：<a href="https://xivapi.com/">XIVAPI</a> · </>}
           靈感來源：
           <a href="https://beherw.github.io/FFXIV_Market/">
             FFXIV Market by beherw

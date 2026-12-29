@@ -67,3 +67,11 @@ encode 與 decode 處理外部 JSON。snapshots 回傳可供使用者選擇的�
 ## [軍票最佳變現](https://clamuger.github.io/seals)
 
 從和雇員相同的固定繁中資料版本讀取 GCScripShopItem、GCScripShopCategory 與 Item，驗證 SHA-256 後解析軍團、最低軍銜、每個兌換成本、交易限制、NPC 收購價及圖示，不散布原始表。市場模式只查可在交易板出售的 104 種物品（排除探險幣等）。預設按最近成交價扣除估計 5% 市場稅後的 Gil／千軍票排序，可切換最低在售價與稅率；日均銷量、價差與搜尋均可篩選。預設 90,000 軍票、全部軍團與最高軍銜，請依實際情況設定。可換數量向下取整，預估收益以單一品項計算，不將剩餘軍票折現。不保證成交，區域行情也非單一伺服器價格。商店直售模式使用固定 NPC 收購價且無市場稅，包含不可在市場交易的冰河水晶等可出售物品，不受市場銷量／價差影響。
+
+## 時尚品鑑（/fashion）
+
+從第 465 週開始記錄 [Fashion Report XIV](https://fashionreportxiv.com/) 的提示與候選 ID。週二、五、六台灣時間 19:17 及週日 09:17 由 GitHub Actions 執行 `node scripts/fashion.mjs`，也可手動執行 Update fashion archive。只更新 fashion-data 分支的 fashion-weeks.json。首次執行前及無法連線時使用本機快取或內附歷史紀錄。主分支需允許工作流程寫入資料分支。來源是非官方介面，每次請求間隔 13 秒。時間戳、週次或完整性不符會保留舊紀錄。若無候選，沿用相同部位及提示的過去紀錄並標註來源週次。相同週次不重複累計。
+
+物品以固定版英文表唯一名稱對照 ID，繁中名稱及職業取自繁中表 Item 與 ClassJobCategory。無法對照的名稱可能漏列。已收錄提示的中文暫譯有限。搭配以來源攻略為基礎，同部位替換、單件未染部位替換或兩件收藏金牌裝備推算，未驗證繁中服同步、特殊裝備占位、性別及種族。查價沿用全區 NQ 最低在售價，不含染色費或 NPC 價。勾選表示持有，染劑未記數量。衣櫃只保存在目前裝置的瀏覽器，不含 AI 或 Discord 整合。
+
+建置後以 `FASHION_CSV=/path/to/tc CHROME_PATH=/path/to/chrome node scripts/check-fashion.mjs` 驗證，需固定版 Item.csv 和 ClassJobCategory.csv。

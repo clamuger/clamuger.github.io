@@ -1,0 +1,44 @@
+name: Update fashion archive
+on:
+  workflow_dispatch:
+  schedule:
+    # Taipei 19:17 on Tuesday, Friday and Saturday, plus Sunday morning.
+    - cron: '17 11 * * 2,5,6'
+    - cron: '17 1 * * 0'
+permissions:
+  contents: write
+concurrency: fashion-archive
+jobs:
+  collect:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm ci --ignore-scripts
+      - name: Read previous reports
+        run: |
+          if git ls-remote --exit-code --heads origin fashion-data; then
+            git fetch origin refs/heads/fashion-data
+            git show FETCH_HEAD:fashion-weeks.json > fashion-weeks.json
+            echo "PARENT=$(git rev-parse FETCH_HEAD)" >> "$GITHUB_ENV"
+          elif [ "$?" != 2 ]; then
+            exit 1
+          fi
+      - run: node scripts/fashion.mjs
+      - name: Save only the weekly index
+        run: |
+          git config user.name github-actions[bot]
+          git config user.email 41898282+github-actions[bot]@users.noreply.github.com
+          blob=$(git hash-object -w fashion-weeks.json)
+          tree=$(printf '100644 blob %s\tfashion-weeks.json\n' "$blob" | git mktree)
+          args=()
+          if [ -n "$PARENT" ]; then
+            if [ "$tree" = "$(git rev-parse "$PARENT^{tree}")" ]; then exit 0; fi
+            args=(-p "$PARENT")
+          fi
+          commit=$(git commit-tree "$tree" "${args[@]}" -m 'Update weekly fashion hints')
+          git push origin "$commit:refs/heads/fashion-data"

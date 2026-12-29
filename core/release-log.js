@@ -2,6 +2,7 @@ import { current } from "./update.js";
 
 // Keep newest releases first. Entries before versioning use dates only.
 const entries = [
+  { version: "1.2.0", date: "2026-12-29", changes: ["新增時尚品鑑，可依衣櫃收藏搭配 80 分與 100 分方案，查看歷週裝備與染色。"] },
   {
     version: "1.1.1",
     date: "2026-12-29",

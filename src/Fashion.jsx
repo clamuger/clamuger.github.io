@@ -1,0 +1,393 @@
+import React, { useEffect, useState } from "react";
+import { createStore } from "../core/store.js";
+import { read, version } from "./ventures.js";
+import { refresh, fmt } from "./market.js";
+import {
+  currentWeek,
+  start,
+  date,
+  slots,
+  plans,
+  historyOf,
+} from "./fashion.js";
+import seed from "../fashion-weeks.json";
+import "./fashion.css";
+
+const archive =
+  "https://raw.githubusercontent.com/clamuger/clamuger.github.io/fashion-data/fashion-weeks.json";
+const wardrobe = createStore({
+  key: "fashion-closet",
+  initial: () => [],
+  migrations: [(x) => x],
+  validate: (x) => Array.isArray(x) && x.every(Number.isSafeInteger),
+});
+const jobs =
+  "冒險者 劍術 格鬥 斧術 槍術 弓術 幻術 咒術 木工 鍛冶 甲冑 雕金 製革 裁縫 煉金 烹飪 採礦 園藝 捕魚 騎士 武僧 戰士 龍騎士 吟遊詩人 白魔法師 黑魔法師 秘術 召喚 學者 雙劍 忍者 機工士 暗黑騎士 占星術士 武士 赤魔法師 青魔法師 絕槍戰士 舞者 鐮刀師 賢者 蝰蛇劍士 繪靈法師".split(
+    " ",
+  );
+const labels = {
+  "The Tale of Genji": "源氏物語",
+  "C'est Chic": "時髦裝扮",
+  "Floral Delight": "繁花盛放",
+  "Crystarium Couture": "水晶都風尚",
+};
+async function catalogFor(history) {
+  const key = "fashion-items-" + version;
+  let catalog = {};
+  try {
+    catalog = JSON.parse(localStorage.getItem(key)) || {};
+  } catch {}
+  if ([...history.keys()].every((id) => catalog[id])) return catalog;
+  const categories = {};
+  await read(
+    "ClassJobCategory",
+    (r) =>
+      (categories[r[0]] = {
+        label: r[1],
+        jobs: r.slice(2, 45).flatMap((x, i) => (x === "True" ? [i] : [])),
+      }),
+  );
+  await read("Item", (r) => {
+    const id = +r[0];
+    if (history.has(id) && r[10])
+      catalog[id] = {
+        id,
+        name: r[10],
+        icon: +r[11],
+        level: +r[41],
+        marketable: r[23] === "False" && +r[17] > 0,
+        dyeable: +r[29] > 0,
+        ...categories[r[44]],
+      };
+  });
+  try {
+    localStorage.setItem(key, JSON.stringify(catalog));
+  } catch {}
+  return catalog;
+}
+export default function Fashion({ now, Icon, Copy }) {
+  const [owned, setOwned] = useState([]),
+    [error, setError] = useState(""),
+    [weeks, setWeeks] = useState(seed),
+    [catalog, setCatalog] = useState({}),
+    [status, setStatus] = useState(""),
+    [loading, setLoading] = useState(true);
+  const [selected, select] = useState(0),
+    [goal, setGoal] = useState("80"),
+    [mode, setMode] = useState("當期候選"),
+    [q, query] = useState(""),
+    [prices, setPrices] = useState({}),
+    [market, setMarket] = useState(""),
+    [reload, update] = useState(0);
+  const current = currentWeek(now);
+  useEffect(() => {
+    function sync() {
+      try {
+        setOwned(wardrobe.read().data);
+        setError("");
+      } catch {
+        setError("無法讀取衣櫃，請確認瀏覽器允許儲存。");
+      }
+    }
+    sync();
+    return wardrobe.subscribe(window, sync);
+  }, []);
+  useEffect(() => {
+    let alive = true;
+    async function load() {
+      setLoading(true);
+      let list = seed,
+        note = "";
+      try {
+        const response = await fetch(archive, {
+          cache: "no-store",
+          signal: AbortSignal.timeout(12000),
+        });
+        if (!response.ok) throw Error();
+        const rows = await response.json();
+        if (
+          !rows.length ||
+          !rows.every(
+            (r) =>
+              Number.isSafeInteger(r.week) &&
+              r.week <= current &&
+              Array.isArray(r.hints),
+          )
+        )
+          throw Error();
+        historyOf(rows);
+        list = rows;
+        try {
+          localStorage.setItem("fashion-cache", JSON.stringify(rows));
+        } catch {}
+      } catch {
+        note = "週報暫時無法連線，顯示已保存的紀錄。";
+        try {
+          const cached = JSON.parse(localStorage.getItem("fashion-cache"));
+          if (cached?.length) {
+            historyOf(cached);
+            list = cached;
+          }
+        } catch {}
+      }
+      if (!alive) return;
+      setWeeks(list);
+      setStatus(note);
+      try {
+        const c = await catalogFor(historyOf(list));
+        if (alive) setCatalog(c);
+      } catch {
+        if (alive) setStatus(note + " 繁中物品資料讀取失敗，請重新整理。");
+      }
+      if (alive) setLoading(false);
+    }
+    load();
+    return () => {
+      alive = false;
+    };
+  }, [current, reload]);
+  const w = weeks.find((x) => x.week === selected) || weeks[0],
+    history = historyOf(weeks);
+  const choices = plans(w, goal, catalog, owned, prices),
+    [choice, setChoice] = useState(0),
+    plan = choices[choice] || choices[0];
+  useEffect(() => setChoice(0), [owned, goal, w.week, prices]);
+  const past = w.week < current;
+  function toggle(id) {
+    const next = owned.includes(id)
+      ? owned.filter((x) => x !== id)
+      : [...owned, id];
+    try {
+      wardrobe.write(next);
+      setOwned(next);
+      setError("");
+    } catch {
+      setError("儲存失敗。請重新載入頁面後再試。");
+    }
+  }
+  async function price() {
+    const items = [...historyOf([w]).keys()]
+      .map((id) => catalog[id])
+      .filter((x) => x?.marketable);
+    if (!items.length) return setMarket("沒有可查價的物品");
+    try {
+      setMarket("查價中…");
+      const found = await refresh(items, () => {}, { allowMissing: true });
+      setPrices(Object.fromEntries(found.map((x) => [x.id, x.low])));
+      setMarket(
+        "繁中服全區 NQ 最低在售價 · " + new Date().toLocaleTimeString("zh-TW"),
+      );
+    } catch {
+      setPrices({});
+      setMarket("查價失敗，請稍後重試。");
+    }
+  }
+  function row(id, slot) {
+    const item = catalog[id],
+      record = history.get(id);
+    if (!item)
+      return (
+        <div key={slot + id}>
+          {slots[slot]} · #{id} 繁中資料未取得
+        </div>
+      );
+    return (
+      <div className="fr-row" key={slot + id}>
+        <label>
+          <input
+            type="checkbox"
+            aria-label={"收藏" + item.name}
+            checked={owned.includes(id)}
+            onChange={() => toggle(id)}
+          />
+          {slots[slot] || slot}
+        </label>
+        <Icon icon={item.icon} lazy />
+        <div className="fr-name">
+          <Copy name={item.name} />
+          <small>
+            {record.slot === "染劑"
+              ? "染劑"
+              : "Lv." + item.level + " " + (item.label || "")}{" "}
+            · 出現 {record.weeks.size} 週
+          </small>
+        </div>
+        <span>
+          {item.marketable
+            ? prices[id] != null
+              ? fmt(prices[id]) + " Gil"
+              : "—"
+            : "不可交易"}
+        </span>
+      </div>
+    );
+  }
+  const records = [...history.values()]
+    .filter((r) =>
+      mode === "當期候選"
+        ? r.weeks.has(w.week)
+        : mode === "我的衣櫃"
+          ? owned.includes(r.id)
+          : true,
+    )
+    .filter(
+      (r) => !q || catalog[r.id]?.name.includes(q) || String(r.id).includes(q),
+    )
+    .sort(
+      (a, b) =>
+        b.weeks.size - a.weeks.size ||
+        Number(owned.includes(b.id)) - Number(owned.includes(a.id)),
+    );
+  return (
+    <div className="fashion">
+      <div className="fr-bar">
+        <h1>時尚品鑑</h1>
+        <select
+          aria-label="週次"
+          value={w.week}
+          onChange={(e) => select(+e.target.value)}
+        >
+          {weeks.map((x) => (
+            <option key={x.week} value={x.week}>
+              第 {x.week} 週 · {date(start(x.week))}
+            </option>
+          ))}
+        </select>
+        <button disabled={loading} onClick={() => update(reload + 1)}>
+          {loading ? "讀取中…" : "重新整理"}
+        </button>
+      </div>
+      {past && (
+        <p className="fr-warning">
+          {selected
+            ? "這是歷史攻略。"
+            : "第 " + current + " 週尚未收錄，下方是歷史攻略。"}
+          請勿用於本週評分。
+        </p>
+      )}
+      <p role="status">{error || status}</p>
+      <div className="fr-card">
+        <small>
+          第 {w.week} 週 · {w.week === 465 ? "花紋源氏（暫譯）" : w.title}
+        </small>
+        <div className="fr-bar">
+          <h2>{past ? "歷史搭配" : "推薦搭配"}</h2>
+          {["80", "100"].map((x) => (
+            <button
+              key={x}
+              aria-pressed={goal === x}
+              onClick={() => setGoal(x)}
+            >
+              {x} 分
+            </button>
+          ))}
+        </div>
+        <p>
+          評分時間　{date(start(w.week) + 3 * 86400000)} 16:00 ～{" "}
+          {date(start(w.week + 1))} 16:00（台灣）
+        </p>
+        {plan ? (
+          <>
+            {choices.length > 1 && (
+              <select
+                aria-label="切換搭配"
+                value={choices.indexOf(plan)}
+                onChange={(e) => setChoice(+e.target.value)}
+              >
+                {choices.map((p, i) => (
+                  <option value={i} key={i}>
+                    {i === 0 ? "推薦" : "方案 " + (i + 1)} · {jobs[p.job]} · 缺{" "}
+                    {p.missing} 件 · 染 {Object.keys(p.dyes).length} 處
+                  </option>
+                ))}
+              </select>
+            )}
+            <strong>
+              建議職業　{jobs[plan.job]}　·　
+              {plan.missing ? "尚缺 " + plan.missing + " 件裝備" : "裝備已備齊"}
+              　·　染劑 {Object.keys(plan.dyes).length} 份
+            </strong>
+            {Object.entries(plan.gear).map(([s, id]) => row(id, s))}
+            {Object.entries(plan.dyes).map(([s, id]) => row(id, s))}
+            <small>
+              請穿滿所有部位，染色部位需可染色。收藏優先，再比較已查到的裝備價格。請自行確認染劑數量、等級與種族限制。
+            </small>
+          </>
+        ) : (
+          <p>
+            {loading
+              ? "載入繁中裝備中…"
+              : !w[goal]
+                ? "來源尚無可核對的完整方案。"
+                : "目前找不到可由同一職業穿戴的完整方案。"}
+          </p>
+        )}
+      </div>
+      <div className="fr-bar">
+        {["當期候選", "我的衣櫃", "歷史統計"].map((x) => (
+          <button
+            key={x}
+            aria-pressed={mode === x}
+            onClick={() => {
+              setMode(x);
+              query("");
+            }}
+          >
+            {x}
+            {x === "我的衣櫃" && " " + owned.length}
+          </button>
+        ))}
+      </div>
+      <div className="fr-bar">
+        <input
+          type="search"
+          aria-label="搜尋物品"
+          placeholder="搜尋繁中物品名或 ID"
+          value={q}
+          onChange={(e) => query(e.target.value.trim())}
+        />
+        <button disabled={loading || market === "查價中…"} onClick={price}>
+          查所選週行情
+        </button>
+      </div>
+      <small>
+        {market} 勾選即存入此瀏覽器。統計涵蓋已收錄的 {weeks.length}{" "}
+        週，按候選出現週數計算。
+      </small>
+      {mode === "當期候選" ? (
+        [
+          ...w.hints,
+          {
+            slot: "染劑",
+            hint: "精準染色",
+            ids: [...new Set(Object.values(w.dyes))],
+          },
+        ].map((h) => (
+          <details key={h.slot + h.hint} open={q !== "" || undefined}>
+            <summary>
+              {slots[h.slot] || h.slot}　{labels[h.hint] || h.hint} ·{" "}
+              {h.ids.length} 件 {h.reused && "參考第 " + h.reused + " 週"}{" "}
+              {h.ringNote && h.ringNote !== "none" ? h.ringNote : ""}{" "}
+              {h.missing > 0 && "（另有 " + h.missing + " 件未對應）"}
+            </summary>
+            {h.slot === "染劑"
+              ? Object.entries(w.dyes)
+                  .filter(([, id]) => records.some((x) => x.id === id))
+                  .map(([slot, id]) => row(id, slot))
+              : records
+                  .filter((x) => h.ids.includes(x.id))
+                  .map((x) => row(x.id, x.slot))}
+          </details>
+        ))
+      ) : records.length ? (
+        records.map((x) => row(x.id, x.slot))
+      ) : (
+        <p>沒有符合的物品。可到「當期候選」展開部位，勾選已有的裝備。</p>
+      )}
+      <p>
+        攻略來源 <a href="https://fashionreportxiv.com/">Fashion Report XIV</a>
+        。依國際服提示推算，請先比對繁中服當週題目。提示中文為暫譯。
+      </p>
+    </div>
+  );
+}

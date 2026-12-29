@@ -2,6 +2,7 @@ import { request } from "./request.js";
 import Papa from "papaparse";
 export const version = "8adc04cbe4eb469017025a80d9a439451805523d";
 const hashes = {
+  ClassJobCategory: "9f165a88888e185d2fb87b5d9ba654862701621f600d22bcb8e127feaffba4f4",
   GCScripShopItem: "6ca332c35c477e276e5c7c93f9c4585567428abdcde953e6d8cc65cb0e9cc0c0",
   GCScripShopCategory: "3ff9b6f5e10f37a0d8fbc5133045881168ba1df12b4665303219c050afac4133",
   WKSEmergencyMission: "a4efa5826a1c34424e96237f7b4cd60c62e5c9a6b3c82cfca68563acf64fc5c5",
