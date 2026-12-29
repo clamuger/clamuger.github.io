@@ -188,6 +188,21 @@ function FilterButtons({ label, options, selected, onChange }) {
   );
 }
 
+function RadioGroup({ label, options, value, onChange }) {
+  const name = React.useId();
+  return (
+    <div className="materia-radio" role="radiogroup" aria-label={label}>
+      <span>{label}</span>
+      {options.map(([key, text]) => (
+        <label key={key}>
+          <input type="radio" name={name} checked={value === key} onChange={() => onChange(key)} />
+          {text}
+        </label>
+      ))}
+    </div>
+  );
+}
+const scopes = [{ label: "全部", values: types }, ...groups];
 const grids = [
   ["戰鬥", groups[0].values],
   ["製作／採集", [...groups[1].values, ...groups[2].values]],
@@ -211,7 +226,7 @@ function MateriaTables({ rows, metric }) {
           <div key={label}>
             <h2>{label}</h2>
             <div className="table" role="region" aria-label={label + "魔晶石行情"} tabIndex={0}>
-              <table aria-label={label + (metric === "low" ? "最低在售價" : "日均銷量")}>
+              <table aria-label={label + (metric === "low" ? "最低在售價" : "最近成交價")}>
                 <thead>
                   <tr>
                     <th scope="col">型號</th>
@@ -224,12 +239,11 @@ function MateriaTables({ rows, metric }) {
                       <th scope="row">{grade} 型</th>
                       {prefixes.map(prefix => {
                         const row = cells.get(prefix + grade);
-                        const low = fmt(row.low), sales = formatSales(row.volume);
-                        const detail = `${row.name} · 最低在售價 ${low} · 日均銷量 ${sales}`;
+                        const detail = `${row.name} · 最低在售價 ${fmt(row.low)} · 最近成交價 ${fmt(row.last)} · 日均銷量 ${formatSales(row.volume)}`;
                         return (
                           <td key={row.id} title={detail} aria-label={detail}
                             style={{ "--heat": salesHeat(row.volume, peak) }}>
-                            {metric === "low" ? low : sales}
+                            {fmt(row[metric])}
                           </td>
                         );
                       })}
@@ -249,19 +263,21 @@ function MarketBoard({ now, board }) {
   const isMateria = board === boards.materia;
   const [grid, setGrid] = useState(false);
   const [metric, setMetric] = useState("low");
+  const [scope, setScope] = useState(0);
+  const scopeTypes = scopes[scope].values;
   const [selectedTypes, setTypes] = useState([]);
   const [selectedGrades, setGrades] = useState([]);
   const tableRef = React.useRef(null);
   React.useLayoutEffect(() => {
     if (tableRef.current && isMateria) tableRef.current.scrollTop = 0;
-  }, [isMateria, selectedTypes, selectedGrades]);
+  }, [isMateria, scope, selectedTypes, selectedGrades]);
   const [entry, setEntry] = useState(() => readBoard(board.key));
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const sorting = useSorting(isMateria ? "grade" : "volume", "descending");
   // mapRows restores grade order before the stable sort, including tied and missing values.
   const rows = grid ? materiaRows(entry?.rows) : rank(
-    isMateria ? materiaRows(entry?.rows, selectedTypes, selectedGrades) : mapRows(entry?.rows),
+    isMateria ? materiaRows(entry?.rows, selectedTypes.length ? selectedTypes : scopeTypes, selectedGrades) : mapRows(entry?.rows),
     null,
     "",
     "",
@@ -297,33 +313,6 @@ function MarketBoard({ now, board }) {
           <>
             <h1>{board.title}</h1>
             <span>繁中服全服 · {rows.length} 項</span>
-            <button aria-pressed={!grid} onClick={() => setGrid(false)}>清單</button>
-            <button aria-pressed={grid} onClick={() => setGrid(true)}>表格</button>
-          </>
-        )}
-        {grid && (
-          <>
-            <button aria-pressed={metric === "low"} onClick={() => setMetric("low")}>最低在售價</button>
-            <button aria-pressed={metric === "volume"} onClick={() => setMetric("volume")}>最近成交量（日均）</button>
-          </>
-        )}
-        {isMateria && !grid && (
-          <>
-            {groups.map(({ label, values }) => {
-              const active = values.length === selectedTypes.length &&
-                values.every((type) => selectedTypes.includes(type));
-              return (
-                <button key={label} aria-pressed={active}
-                  onClick={() => setTypes(active ? [] : values)}>
-                  {label}
-                </button>
-              );
-            })}
-            <button onClick={() => { setTypes([]); setGrades([]); }}>重設篩選</button>
-            <button aria-pressed={sorting.sort === "grade"}
-              onClick={() => sorting.changeSort("grade")}>
-              按型號 {sorting.sort !== "grade" ? "↕" : sorting.direction === "ascending" ? "↑" : "↓"}
-            </button>
           </>
         )}
         <button
@@ -339,10 +328,31 @@ function MarketBoard({ now, board }) {
           {loading && (entry ? " · 更新中…" : "正在取得最新行情")}
         </span>
       </div>
+      {isMateria && (
+        <div className="materia-options">
+          <RadioGroup label="顯示方式" options={[[false, "清單"], [true, "表格"]]}
+            value={grid} onChange={setGrid} />
+          {grid ? (
+            <RadioGroup label="價格" options={[[ "low", "最低在售"], ["last", "最近成交價"]]}
+              value={metric} onChange={setMetric} />
+          ) : (
+            <>
+              <RadioGroup label="範圍" options={scopes.map(({ label }, i) => [i, label])}
+                value={scope} onChange={i => { setScope(i); setTypes([]); }} />
+              <div className="filter-row">
+                <button onClick={() => { setScope(0); setTypes([]); setGrades([]); }}>重設篩選</button>
+                <button aria-pressed={sorting.sort === "grade"} onClick={() => sorting.changeSort("grade")}>
+                  按型號 {sorting.sort !== "grade" ? "↕" : sorting.direction === "ascending" ? "↑" : "↓"}
+                </button>
+              </div>
+            </>
+          )}
+        </div>
+      )}
       {isMateria && !grid && (
         <div className="materia-filters">
           <FilterButtons label="型號" options={gradeNumbers} selected={selectedGrades} onChange={setGrades} />
-          <FilterButtons label="種類" options={types} selected={selectedTypes} onChange={setTypes} />
+          <FilterButtons label="種類" options={scopeTypes} selected={selectedTypes} onChange={setTypes} />
         </div>
       )}
       {!loading && entry && now - Date.parse(entry.time) > 3600000 && (

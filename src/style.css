@@ -446,3 +446,32 @@ button:hover:not([aria-pressed="true"]):not(th:not([aria-sort="none"]) button) {
   border-left: 1px solid var(--line);
 }
 .materia-grids td:hover { outline: 2px solid var(--active); outline-offset: -2px; }
+
+.materia-options, .materia-radio, .materia-radio label {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+}
+.materia-options { margin-bottom: 12px; gap: 8px 20px; }
+.materia-radio {
+  padding: 4px 12px;
+  border-radius: 8px;
+  background: var(--surface);
+  font-size: 14px;
+}
+.materia-radio span { color: var(--muted); font-weight: 600; }
+.materia-radio label { cursor: pointer; gap: 5px; min-height: 32px; }
+.materia-radio label:has(:checked) { color: var(--active); }
+.materia-radio input {
+  accent-color: var(--active);
+  width: 16px;
+  height: 16px;
+  min-height: 0;
+  margin: 0;
+  cursor: pointer;
+}
+@media (max-width: 650px) {
+  .materia-radio { width: 100%; padding-inline: 8px; column-gap: 9px; }
+  .materia-radio[aria-label="範圍"] span { width: 100%; }
+}
