@@ -20,7 +20,8 @@ jobs:
           RELEASE_BASE: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' && github.event.before || '' }}
       - run: node scripts/check-update.mjs
       - run: node scripts/verify.mjs
-      - run: git diff --exit-code -- index.html site/ version.json eorzea-journal/index.html
+      - run: git diff --exit-code -- '*.html' site/ version.json
+      - run: test -z "$(git ls-files --others --exclude-standard -- '*.html')"
       - name: Verify published HTML and assets
         if: github.ref == 'refs/heads/main'
         run: |

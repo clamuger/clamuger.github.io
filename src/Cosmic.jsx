@@ -624,7 +624,7 @@ function Missions({ s, save, now, alerts, data }) {
     </>
   );
 }
-export default function Cosmic({ active, settings }) {
+export default function Cosmic({ active, settings, nav }) {
   const [s, S] = useState(null),
     [now, N] = useState(Date.now),
     [data, setData] = useState(null),
@@ -701,7 +701,7 @@ export default function Cosmic({ active, settings }) {
       <section className="cosmic cx-settings">
         {toast}
         <div className="cx-row">
-          <button onClick={() => (location.hash = "/cosmic")}>← 返回預報</button>
+          <button onClick={() => nav("cosmic")}>← 返回預報</button>
           <h1>音效與提醒</h1>
           <Switch {...{ s, save }} />
         </div>
@@ -743,7 +743,7 @@ export default function Cosmic({ active, settings }) {
         </select>
         <div className="cx-actions">
           <Switch {...{ s, save }} />
-          <button aria-label="音效與提醒設定" onClick={() => (location.hash = "/cosmic/settings")}>
+          <button aria-label="音效與提醒設定" onClick={() => nav("cosmicSettings")}>
             ⚙ 設定
           </button>
         </div>

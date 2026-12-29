@@ -3,6 +3,13 @@ import { current } from "./update.js";
 // Keep newest releases first. Entries before versioning use dates only.
 const entries = [
   {
+    version: "1.1.1",
+    date: "2026-12-29",
+    changes: [
+      "工具網址變短了！例如軍票最佳變現可以直接分享 /seals，舊書籤也能繼續使用。",
+    ],
+  },
+  {
     version: "1.1.0",
     date: "2026-12-29",
     changes: [

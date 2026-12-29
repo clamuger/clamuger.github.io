@@ -1,5 +1,11 @@
 import { isNewer } from "./version.js";
 export const current = document.documentElement.dataset.release;
+// The refresh request bypasses cached HTML. Keep the shareable URL clean.
+const address = new URL(location.href);
+if (address.searchParams.has("v")) {
+  address.searchParams.delete("v");
+  history.replaceState(history.state, "", address);
+}
 let checking = false;
 
 async function checkVersion() {

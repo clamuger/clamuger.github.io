@@ -1,7 +1,7 @@
 import { execFileSync } from "node:child_process";
-import { readFileSync, writeFileSync } from "node:fs";
+import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { nextVersion } from "../core/version.js";
-import { major, tools } from "../src/tools.js";
+import { major, paths, tools } from "../src/tools.js";
 
 const read = path => readFileSync(path, "utf8").replaceAll("\r\n", "\n");
 const git = (...args) => execFileSync("git", args, { encoding: "utf8" });
@@ -28,6 +28,12 @@ const home = stamp("site/index.html");
 const diary = stamp(journal);
 writeFileSync("site/index.html", home);
 writeFileSync("index.html", home);
+// GitHub Pages serves directory indexes for direct visits and reloads.
+for (const path of Object.values(paths)) {
+  if (path === "/") continue;
+  mkdirSync("." + path, { recursive: true });
+  writeFileSync("." + path + "/index.html", home);
+}
 writeFileSync(journal, diary);
 writeFileSync("version.json", JSON.stringify({ version, tools: ids }) + "\n");
 console.log("Website release v" + version);

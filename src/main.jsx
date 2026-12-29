@@ -1,5 +1,5 @@
 import "../core/release-log.js";
-import { tools } from "./tools.js";
+import { paths, tools } from "./tools.js";
 import Craft from "./Craft.jsx";
 import Cosmic from "./Cosmic.jsx";
 import { materia, grades, types, groups, toggleChoice, materiaRows, salesHeat } from "./materia.js";
@@ -26,11 +26,18 @@ function cached(j) {
     return null;
   }
 }
+const pages = new Map(Object.entries(paths).map(([page, path]) => [path, page]));
 function route() {
-  return (
-    { "#/cosmic/settings": "cosmicSettings", "#/cosmic": "cosmic", "#/craft": "craft", "#/retainer": "retainer", "#/seals": "seals", "#/maps": "maps", "#/materia": "materia" }[location.hash] ?? "home"
-  );
+  const url = new URL(location.href);
+  const legacy = url.hash === "#/home" ? "home" : pages.get(url.hash.slice(1));
+  const page = legacy ?? pages.get(url.pathname.replace(/\/(index\.html)?$/, "") || "/");
+  if (!page) return "home";
+  url.pathname = paths[page];
+  if (legacy) url.hash = "";
+  if (url.href !== location.href) history.replaceState(history.state, "", url);
+  return page;
 }
+const initialPage = route();
 function useSorting(initial, order) {
   const [sort, setSort] = useState(initial);
   const [direction, setDirection] = useState(order);
@@ -481,7 +488,7 @@ function App() {
     [cache, C] = useState(() =>
       Object.fromEntries(jobs.map((j) => [j, cached(j)])),
     );
-  const [page, P] = useState(route);
+  const [page, P] = useState(initialPage);
   const sorting = useSorting("profit", "descending");
   const { sort, direction } = sorting;
   const canToggleCrystals = job === "採礦" || job === "園藝";
@@ -494,9 +501,11 @@ function App() {
     const timer = setInterval(() => tick(Date.now()), 30000);
     const sync = () => P(route());
     window.addEventListener("hashchange", sync);
+    window.addEventListener("popstate", sync);
     return () => {
       clearInterval(timer);
       window.removeEventListener("hashchange", sync);
+      window.removeEventListener("popstate", sync);
     };
   }, []);
   const failed = current?.rows.filter((x) => x.failed).length;
@@ -533,7 +542,8 @@ function App() {
     if (page === "retainer") void update();
   }, [page, update]);
   function nav(p) {
-    location.hash = "/" + p;
+    if (p === page) return;
+    history.pushState(null, "", paths[p] + location.search);
     P(p);
   }
   return (
@@ -553,7 +563,7 @@ function App() {
         <release-log />
       </aside>
       <main>
-        <Cosmic active={page === "cosmic" || page === "cosmicSettings"} settings={page === "cosmicSettings"} />
+        <Cosmic active={page === "cosmic" || page === "cosmicSettings"} settings={page === "cosmicSettings"} nav={nav} />
         {page === "home" ? (
           <>
             <h1>FFXIV 工具箱</h1>

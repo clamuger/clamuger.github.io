@@ -2,7 +2,7 @@
 
 ## 宇宙探索預報
 
-開啟 `#/cosmic` 可查看渴望灣、行星法恩娜的當地時間與 ET 預報。時間軸只包含限定任務及已登錄的緊急事件。任務庫另含一般任務。報酬顯示整條任務鏈的基礎合計，後續階段與實際解鎖情況請以遊戲為準。
+開啟 `/cosmic` 可查看渴望灣、行星法恩娜的當地時間與 ET 預報。時間軸只包含限定任務及已登錄的緊急事件。任務庫另含一般任務。報酬顯示整條任務鏈的基礎合計，後續階段與實際解鎖情況請以遊戲為準。
 
 首次進入會讀取固定版本的五張 WKS 表並驗證 SHA-256。原始表不隨網站散布。渴望灣和法恩娜分別採用 WeatherRate 169、171。任務與提醒偏好使用 core/store.js 保存，重新整理後仍在。音效與桌面通知需瀏覽器允許並保持工具箱開啟。
 
@@ -10,7 +10,7 @@
 
 建置後以 `node scripts/check-cosmic.mjs` 使用 Chrome 驗證。設 `COSMIC_CSV` 指向含原始 CSV 的目錄可離線測試。
 
-[雇員最佳解](https://clamuger.github.io/#/retainer) 預設以繁中服全區 NQ 最近成交價乘上單次最大取得量，亦可改用最低在售價。不計稅與時間成本。表頭以金色標記計價基準。價差篩選預設留空，填入後只顯示最低在售價與最近成交價的絕對差額小於或等於指定 Gil 數的物品，任一價格缺失時排除。碎晶與水晶預設顯示，僅採礦和園藝可切換顯示，晶簇不受影響。日均銷量下限預設為 500，可設為 0 或清空。日均銷量採 Universalis 的件數，缺值顯示「—」，不補零。
+[雇員最佳解](https://clamuger.github.io/retainer) 預設以繁中服全區 NQ 最近成交價乘上單次最大取得量，亦可改用最低在售價。不計稅與時間成本。表頭以金色標記計價基準。價差篩選預設留空，填入後只顯示最低在售價與最近成交價的絕對差額小於或等於指定 Gil 數的物品，任一價格缺失時排除。碎晶與水晶預設顯示，僅採礦和園藝可切換顯示，晶簇不受影響。日均銷量下限預設為 500，可設為 0 或清空。日均銷量採 Universalis 的件數，缺值顯示「—」，不補零。
 
 ## 資料與使用範圍
 
@@ -23,19 +23,19 @@
 
 使用 Node.js 22 以上。執行 `npm ci`、`npm run dev`。修改 src 下原始碼，執行 `npm test` 和 `npm run build`。另以 `node scripts/verify.mjs` 實測完整任務資料與四項市場樣本，需要連線 GitHub 和 Universalis。
 
-GitHub Pages 從 main 根目錄發布。推送前先同步 origin/main，將本次日期、版號與使用者可見的更新寫在 core/release-log.js 的 entries 最前面，再執行建置。請一起提交建置產生的 index.html、site/、eorzea-journal/index.html 和 version.json。GitHub Actions 會用推送前的 main 重新建置並核對版號。
+GitHub Pages 從 main 根目錄發布。推送前先同步 origin/main，將本次日期、版號與使用者可見的更新寫在 core/release-log.js 的 entries 最前面，再執行建置。請一起提交建置產生的 index.html、site/、各工具目錄的 index.html（含 cosmic/settings/ 和 eorzea-journal/） 和 version.json。GitHub Actions 會用推送前的 main 重新建置並核對版號。
 
 網站從 v1.0.0 起算。建置以 origin/main 的 version.json 為基準，同一次推送前重建不會重複升版。一般推送 C 加一。在 src/tools.js 註冊新工具時，每個新 ID 讓 B 加一，C 歸零，改名時請保留原 ID。只有重大改版才手動將 major 加一，此時 B、C 都歸零。
 
 工具箱和星曆手帳在開啟、回到分頁及前景每 5 分鐘檢查一次 version.json。偵測到較高版號時，使用者可以重新整理或選「稍後」關閉本次頁面的提醒。建置後可用 `node scripts/check-update.mjs` 在本機模擬新版發布。
 
-## [藏寶圖](https://clamuger.github.io/#/maps)
+## [藏寶圖](https://clamuger.github.io/maps)
 
 每次進入或重整時先顯示快取，再自動查詢繁中服全區 NQ 行情。查詢中切回會沿用同一請求。按「更新」可重新查價，並保留目前排序。預設按原始日均銷量降冪排列，同值依 G 編號升冪，缺值置底，保留零銷量和缺值，沒有雇員銷量門檻。手機可左右滑動表格。
 
 物品 ID 見 [src/maps.js](src/maps.js)。CI 逐級核對固定版 Item.csv 的名稱及 ID，並檢查 Universalis 聚合回應。部署後以瀏覽器比對 18 列實際回應及顯示值。行情由社群上傳，查詢時間不代表各伺服器最後更新時間。
 
-## [製作巨集](https://clamuger.github.io/#/craft)
+## [製作巨集](https://clamuger.github.io/craft)
 
 一般配方搜尋、手動輸入和限時求解。開發前請讀 [公式、資料來源、授權及驗證案例](CRAFTING.md)。
 
@@ -64,6 +64,6 @@ store.write([...data, 123])
 
 encode 與 decode 處理外部 JSON。snapshots 回傳可供使用者選擇的舊資料，還原時用 write 寫回。subscribe(window, listener) 監聽分頁與歷史導覽事件，有未存草稿時先暫停重讀。core/game-time.js 提供台灣時間預設值、週期編號與完成判斷。執行 npm test 檢查升級、排序與重置邊界。
 
-## [軍票最佳變現](https://clamuger.github.io/#/seals)
+## [軍票最佳變現](https://clamuger.github.io/seals)
 
 從和雇員相同的固定繁中資料版本讀取 GCScripShopItem、GCScripShopCategory 與 Item，驗證 SHA-256 後解析軍團、最低軍銜、每個兌換成本、交易限制、NPC 收購價及圖示，不散布原始表。市場模式只查可在交易板出售的 104 種物品（排除探險幣等）。預設按最近成交價扣除估計 5% 市場稅後的 Gil／千軍票排序，可切換最低在售價與稅率；日均銷量、價差與搜尋均可篩選。預設 90,000 軍票、全部軍團與最高軍銜，請依實際情況設定。可換數量向下取整，預估收益以單一品項計算，不將剩餘軍票折現。不保證成交，區域行情也非單一伺服器價格。商店直售模式使用固定 NPC 收購價且無市場稅，包含不可在市場交易的冰河水晶等可出售物品，不受市場銷量／價差影響。

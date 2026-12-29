@@ -20,7 +20,8 @@ try {
       }))}});
     });
     await page.route("https://xivapi.com/**", route=>route.abort());
-    await page.goto((process.argv[2] || "https://clamuger.github.io/")+"#/seals");
+    await page.goto(new URL("/seals", process.argv[2] || "https://clamuger.github.io/").href);
+    assert.equal(new URL(page.url()).pathname, "/seals");
     await page.getByRole("button",{name:"更新",exact:true}).waitFor();
     assert.equal(await page.locator("tbody tr").count(),104);
     await page.getByRole("searchbox").fill("6級黑暗物質");
