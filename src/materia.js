@@ -54,6 +54,12 @@ export function toggleChoice(selected, value, total) {
   return selected.length + 1 === total ? [] : [...selected, value];
 }
 
+// Compress large differences in sales while keeping the same scale across both tables.
+export function salesHeat(volume, peak) {
+  if (!Number.isFinite(volume) || volume <= 0 || !(peak > 0)) return 0;
+  return Math.log1p(volume) / Math.log1p(peak);
+}
+
 export function materiaRows(rows = [], selectedTypes = [], selectedGrades = []) {
   const prices = new Map(rows.map((row) => [row.id, row]));
   return materia

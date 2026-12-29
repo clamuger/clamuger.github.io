@@ -411,3 +411,38 @@ button:hover:not([aria-pressed="true"]):not(th:not([aria-sort="none"]) button) {
 .gap-limit { white-space: nowrap; }
 .gap-limit input { min-height: 34px; padding-block: 5px; }
 #gap-help { color: var(--muted); font-size: 13px; }
+
+.sales-scale {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  color: var(--muted);
+  font-size: 13px;
+}
+.sales-scale i {
+  width: 96px;
+  height: 10px;
+  border-radius: 5px;
+  background: linear-gradient(to right, var(--surface), #ba2033);
+}
+.materia-grids {
+  display: grid;
+  gap: 16px;
+  grid-template-columns: minmax(0, 1fr);
+}
+@media (min-width: 1420px) {
+  .materia-grids { grid-template-columns: minmax(0, 8fr) minmax(0, 7fr); }
+}
+.materia-grids h2 { font-size: 18px; margin: 14px 0 8px; }
+.materia-grids .table { max-height: none; }
+.materia-grids table { border-collapse: separate; border-spacing: 0; font-size: 14px; }
+.materia-grids :is(th, td) { text-align: center; padding: 8px 5px; min-width: 66px; }
+.materia-grids th:first-child { left: 0; min-width: 48px; }
+.materia-grids td {
+  color: white;
+  font-weight: 500;
+  background: rgba(186, 32, 51, var(--heat));
+  border-left: 1px solid var(--line);
+}
+.materia-grids td:hover { outline: 2px solid var(--active); outline-offset: -2px; }

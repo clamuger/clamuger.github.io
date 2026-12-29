@@ -1,6 +1,6 @@
 import Craft from "./Craft.jsx";
 import Cosmic from "./Cosmic.jsx";
-import { materia, grades, types, groups, toggleChoice, materiaRows } from "./materia.js";
+import { materia, grades, types, groups, toggleChoice, materiaRows, salesHeat } from "./materia.js";
 import { maps, mapRows } from "./maps.js";
 import { loadItems, version } from "./ventures.js";
 import React, { useState } from "react";
@@ -188,20 +188,79 @@ function FilterButtons({ label, options, selected, onChange }) {
   );
 }
 
+const grids = [
+  ["戰鬥", groups[0].values],
+  ["製作／採集", [...groups[1].values, ...groups[2].values]],
+];
+const dailySales = new Intl.NumberFormat("zh-TW", { maximumFractionDigits: 2 });
+function formatSales(value) {
+  if (!Number.isFinite(value)) return "—";
+  return value > 0 && value < 0.01 ? "<0.01" : dailySales.format(value);
+}
+function MateriaTables({ rows, metric }) {
+  const cells = new Map(rows.map(row => [row.prefix + row.grade, row]));
+  const peak = Math.max(0, ...rows.map(row => Number.isFinite(row.volume) ? row.volume : 0));
+  return (
+    <>
+      <div className="sales-scale">
+        日均銷量（顆）越高，底色越紅
+        {peak > 0 && <> 0 <i aria-hidden="true" /> {formatSales(peak)}</>}
+      </div>
+      <div className="materia-grids">
+        {grids.map(([label, prefixes]) => (
+          <div key={label}>
+            <h2>{label}</h2>
+            <div className="table" role="region" aria-label={label + "魔晶石行情"} tabIndex={0}>
+              <table aria-label={label + (metric === "low" ? "最低在售價" : "日均銷量")}>
+                <thead>
+                  <tr>
+                    <th scope="col">型號</th>
+                    {prefixes.map(prefix => <th scope="col" key={prefix}>{prefix}</th>)}
+                  </tr>
+                </thead>
+                <tbody>
+                  {gradeNumbers.map(grade => (
+                    <tr key={grade}>
+                      <th scope="row">{grade} 型</th>
+                      {prefixes.map(prefix => {
+                        const row = cells.get(prefix + grade);
+                        const low = fmt(row.low), sales = formatSales(row.volume);
+                        const detail = `${row.name} · 最低在售價 ${low} · 日均銷量 ${sales}`;
+                        return (
+                          <td key={row.id} title={detail} aria-label={detail}
+                            style={{ "--heat": salesHeat(row.volume, peak) }}>
+                            {metric === "low" ? low : sales}
+                          </td>
+                        );
+                      })}
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        ))}
+      </div>
+    </>
+  );
+}
+
 function MarketBoard({ now, board }) {
   const isMateria = board === boards.materia;
+  const [grid, setGrid] = useState(false);
+  const [metric, setMetric] = useState("low");
   const [selectedTypes, setTypes] = useState([]);
   const [selectedGrades, setGrades] = useState([]);
   const tableRef = React.useRef(null);
   React.useLayoutEffect(() => {
-    if (isMateria) tableRef.current.scrollTop = 0;
+    if (tableRef.current && isMateria) tableRef.current.scrollTop = 0;
   }, [isMateria, selectedTypes, selectedGrades]);
   const [entry, setEntry] = useState(() => readBoard(board.key));
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const sorting = useSorting(isMateria ? "grade" : "volume", "descending");
   // mapRows restores grade order before the stable sort, including tied and missing values.
-  const rows = rank(
+  const rows = grid ? materiaRows(entry?.rows) : rank(
     isMateria ? materiaRows(entry?.rows, selectedTypes, selectedGrades) : mapRows(entry?.rows),
     null,
     "",
@@ -238,6 +297,18 @@ function MarketBoard({ now, board }) {
           <>
             <h1>{board.title}</h1>
             <span>繁中服全服 · {rows.length} 項</span>
+            <button aria-pressed={!grid} onClick={() => setGrid(false)}>清單</button>
+            <button aria-pressed={grid} onClick={() => setGrid(true)}>表格</button>
+          </>
+        )}
+        {grid && (
+          <>
+            <button aria-pressed={metric === "low"} onClick={() => setMetric("low")}>最低在售價</button>
+            <button aria-pressed={metric === "volume"} onClick={() => setMetric("volume")}>最近成交量（日均）</button>
+          </>
+        )}
+        {isMateria && !grid && (
+          <>
             {groups.map(({ label, values }) => {
               const active = values.length === selectedTypes.length &&
                 values.every((type) => selectedTypes.includes(type));
@@ -268,7 +339,7 @@ function MarketBoard({ now, board }) {
           {loading && (entry ? " · 更新中…" : "正在取得最新行情")}
         </span>
       </div>
-      {isMateria && (
+      {isMateria && !grid && (
         <div className="materia-filters">
           <FilterButtons label="型號" options={gradeNumbers} selected={selectedGrades} onChange={setGrades} />
           <FilterButtons label="種類" options={types} selected={selectedTypes} onChange={setTypes} />
@@ -281,7 +352,7 @@ function MarketBoard({ now, board }) {
       {rows.some((r) => r.failed) && (
         <p role="alert">部分{board.title}查無行情，已用 — 標示。</p>
       )}
-      <div
+      {grid ? <MateriaTables rows={rows} metric={metric} /> : <div
         ref={tableRef}
         className={isMateria ? "table maps materia-table" : "table maps"}
         tabIndex={0}
@@ -289,7 +360,7 @@ function MarketBoard({ now, board }) {
         aria-label={board.title + "行情"}
       >
         <MarketTable rows={rows} fields={mapFields} {...sorting} />
-      </div>
+      </div>}
     </>
   );
 }

@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { materia, materiaRows, groups, toggleChoice } from "../src/materia.js";
+import { materia, materiaRows, groups, salesHeat, toggleChoice } from "../src/materia.js";
 
 test("each grade contains seven combat, three crafting and three gathering materia", () => {
   assert.equal(new Set(materia.map(x => x.id)).size, 156);
@@ -40,4 +40,12 @@ test("gathering group contains all three green series and filters by grade", () 
   assert.equal(new Set(rows.map(r => r.icon)).size, 12);
   assert.deepEqual(materiaRows([], values, [12]).map(r => r.id), [41775, 41776, 41777]);
   assert.deepEqual(materiaRows([], ["器識", "武略"], [1]).map(r => r.id), [5669, 5694]);
+});
+
+test("sales heat distinguishes low sales, preserves ties and handles missing data", () => {
+  for (const volume of [undefined, null, NaN, 0]) assert.equal(salesHeat(volume, 100), 0);
+  assert.equal(salesHeat(0, 0), 0);
+  assert.ok(salesHeat(0.1, 100) > 0);
+  assert.ok(salesHeat(1, 100) < salesHeat(10, 100));
+  assert.equal(salesHeat(100, 100), 1);
 });
