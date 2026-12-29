@@ -3,6 +3,14 @@ import { current } from "./update.js";
 // Keep newest releases first. Entries before versioning use dates only.
 const entries = [
   {
+    version: "1.1.0",
+    date: "2026-12-29",
+    changes: [
+      "新增軍票最佳變現，依繁中服行情比較每千軍票收益與 NPC 商店直售價。",
+      "可依軍團、軍銜、銷量、價差與持有軍票篩選，並切換計價基準及市場稅。",
+    ],
+  },
+  {
     version: "1.0.0",
     date: "2026-12-29",
     changes: [

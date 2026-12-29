@@ -1,6 +1,7 @@
 export const major = 1;
 export const tools = [
   { id: "retainer", name: "雇員最佳解" },
+  { id: "seals", name: "軍票最佳變現" },
   { id: "maps", name: "藏寶圖" },
   { id: "materia", name: "魔晶石" },
   { id: "craft", name: "製作巨集", beta: true },

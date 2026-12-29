@@ -27,7 +27,7 @@ export function rank(rows, basis, min, max, sort, direction = "descending", gap 
           Math.abs(r.low - r.last) <= Number(gap))),
     )
     .sort((a, b) => {
-      const order = compare(value(a), value(b), asc, sort === "name");
+      const order = compare(value(a), value(b), asc, sort === "name" || sort === "company");
       if (order) return order;
       if (sort === "profit") return compare(a.volume, b.volume, false);
       return 0;

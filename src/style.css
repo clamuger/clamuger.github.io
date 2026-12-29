@@ -492,3 +492,19 @@ button:hover:not([aria-pressed="true"]):not(th:not([aria-sort="none"]) button) {
   .materia-radio { width: 100%; padding-inline: 8px; column-gap: 9px; }
   .materia-radio[aria-label="範圍"] span { width: 100%; }
 }
+
+.seal-tax { display: inline-flex; gap: 6px; align-items: center; }
+.seal-tax input { width: auto; min-height: 0; accent-color: var(--active); }
+.seal-query { width: 200px; max-width: 100%; }
+.seal-table td { white-space: nowrap; }
+.seal-table .item-name {
+  display: inline-block;
+  max-width: 170px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  vertical-align: middle;
+}
+.seal-table td:nth-child(2) { font-weight: 700; color: var(--gain); }
+@media (max-width: 650px) {
+  .seal-table .item-name { max-width: 105px; }
+}

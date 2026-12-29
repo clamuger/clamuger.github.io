@@ -47,3 +47,15 @@ for (const row of prices) {
     );
 }
 assert(prices.some((r) => r.last != null));
+
+import { loadSealCatalog, sealRows } from "../src/seals.js";
+const sealItems = await loadSealCatalog();
+assert.equal(sealItems.filter(r => r.marketable).length, 104);
+const darkMatter = sealItems.find(r => r.id === 10386);
+assert.equal(darkMatter.name, "6級黑暗物質");
+assert(darkMatter.offers.every(o => o.seals === 345 && o.required === 9));
+const vendorRows = sealRows(sealItems, [], {mode:"vendor", budget:"90000"});
+assert.equal(vendorRows[0].per1000, 600);
+assert.equal(vendorRows[0].estimate, 54000);
+const sealPrices = await refresh(sealItems.filter(r => [10386,17837,33916].includes(r.id)));
+assert(sealPrices.some(r => r.last != null));

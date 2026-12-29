@@ -4,6 +4,7 @@ import Craft from "./Craft.jsx";
 import Cosmic from "./Cosmic.jsx";
 import { materia, grades, types, groups, toggleChoice, materiaRows, salesHeat } from "./materia.js";
 import { maps, mapRows } from "./maps.js";
+import { companies, loadSealCatalog, sealRows } from "./seals.js";
 import { loadItems, version } from "./ventures.js";
 import React, { useState } from "react";
 import { createRoot } from "react-dom/client";
@@ -27,7 +28,7 @@ function cached(j) {
 }
 function route() {
   return (
-    { "#/cosmic/settings": "cosmicSettings", "#/cosmic": "cosmic", "#/craft": "craft", "#/retainer": "retainer", "#/maps": "maps", "#/materia": "materia" }[location.hash] ?? "home"
+    { "#/cosmic/settings": "cosmicSettings", "#/cosmic": "cosmic", "#/craft": "craft", "#/retainer": "retainer", "#/seals": "seals", "#/maps": "maps", "#/materia": "materia" }[location.hash] ?? "home"
   );
 }
 function useSorting(initial, order) {
@@ -39,7 +40,7 @@ function useSorting(initial, order) {
         ? direction === "ascending"
           ? "descending"
           : "ascending"
-        : field === "name"
+        : (field === "name" || field === "company")
           ? "ascending"
           : "descending",
     );
@@ -64,7 +65,7 @@ function CopyName({ name }) {
   }
   return (
     <>
-      <span className="item-name">{name}</span>
+      <span className="item-name" title={name}>{name}</span>
       <button type="button" className="copy" onClick={copy} aria-live="polite">
         {feedback || "複製"}
       </button>
@@ -116,7 +117,7 @@ function MarketTable({ fields, rows, basis, sort, direction, changeSort }) {
           <tr key={r.id}>
             <td title={r.failed ? "查價失敗" : undefined}>
               {r.icon > 0 && <ItemIcon key={r.icon} icon={r.icon} lazy={!!basis} />}
-              {fields === columns || r.grade ? (
+              {fields === columns || r.grade || r.seals ? (
                 <CopyName key={r.name} name={r.name} />
               ) : (
                 r.name
@@ -124,7 +125,7 @@ function MarketTable({ fields, rows, basis, sort, direction, changeSort }) {
             </td>
             {fields.slice(1).map(([field]) => (
               <td key={field}>
-                {fmt(field === "profit" ? profit(r, basis) : r[field])}
+                {field === "company" ? r.company : fmt(field === "profit" ? profit(r, basis) : r[field])}
               </td>
             ))}
           </tr>
@@ -376,6 +377,91 @@ function MarketBoard({ now, board }) {
     </>
   );
 }
+const sealBoardKey = "gc-seals-market-v1-" + version;
+const sealFields = Object.entries({
+  name: "物品", per1000: "Gil／千軍票", seals: "軍票／個",
+  volume: "日均銷量", low: "最低在售價", last: "最近成交價", vendor: "商店收購價",
+  company: "軍團", required: "最低軍銜", quantity: "可換數量", remainder: "剩餘軍票", estimate: "預估收益",
+});
+function SealBoard({ now }) {
+  const [items, setItems] = useState([]), [entry, setEntry] = useState(() => readBoard(sealBoardKey)),
+    [loading, setLoading] = useState(true), [error, setError] = useState(""),
+    [company, setCompany] = useState(""), [maxRank, setMaxRank] = useState("11"),
+    [mode, setMode] = useState("market"), [basis, setBasis] = useState(defaultBasis),
+    [tax, setTax] = useState(true), [budget, setBudget] = useState("90000"),
+    [min, setMin] = useState(""), [max, setMax] = useState(""),
+    [gap, setGap] = useState(""), [query, setQuery] = useState("");
+  const sorting = useSorting("per1000", "descending");
+  const update = React.useCallback(async () => {
+    setLoading(true);
+    setError("");
+    try {
+      const catalog = await loadSealCatalog();
+      setItems(catalog);
+      const result = await fetchBoard({ key: sealBoardKey, items: catalog.filter(r => r.marketable) });
+      setEntry(result.entry);
+      setError(result.warning);
+    } catch (e) { setError("更新失敗：" + e.message); }
+    finally { setLoading(false); }
+  }, []);
+  React.useEffect(() => { void update(); }, [update]);
+  const changeMode = (next) => {
+    setMode(next);
+    if (sorting.sort !== "per1000") sorting.changeSort("per1000");
+  };
+  const rows = sealRows(items, entry?.rows, { company, maxRank, mode, basis, tax, budget, min, max, gap, query, ...sorting });
+  const npc = sealRows(items, [], { company, maxRank, mode: "vendor", budget })[0];
+  const fields = sealFields.filter(([field]) => mode === "market" ? field !== "vendor" : !["volume","low","last"].includes(field));
+  // The rank filter is intentionally numeric because rank titles vary by Grand Company.
+  return <>
+    <div className="retainer-heading"><h1>軍票最佳變現</h1>
+      <p>繁中服全服市場 · 軍票兌換收益排行 · 普通品質（NQ）</p></div>
+    <div className="controls retainer-controls">
+      <button aria-pressed={mode === "market"} onClick={() => changeMode("market")}>市場轉賣</button>
+      <button aria-pressed={mode === "vendor"} onClick={() => changeMode("vendor")}>商店直售</button>
+      <label>軍團 <select value={company} onChange={e => setCompany(e.target.value)}>
+        <option value="">全部軍團</option>
+        {Object.entries(companies).map(([id, name]) => <option key={id} value={id}>{name}</option>)}
+      </select></label>
+      <label>目前軍銜 <select value={maxRank} onChange={e => setMaxRank(e.target.value)}>
+        {Array.from({length:11}, (_, i) => i + 1).map(r => <option key={r} value={r}>{r} 級{r === 11 ? "（最高）" : ""}</option>)}
+      </select></label>
+      <label>持有軍票 <input type="number" min="0" step="1" placeholder="不限" value={budget} onChange={e => setBudget(e.target.value)} /></label>
+      <button className="search-button" disabled={loading} onClick={update}>{loading ? "更新中…" : "更新"}</button>
+      <span aria-live="polite">{rows.length} 項</span>
+    </div>
+    {mode === "market" && <>
+      <div className="controls retainer-controls">
+        <label>計價基準 <select value={basis} onChange={e => setBasis(e.target.value)}>
+          <option value="last">最近成交價</option><option value="low">最低在售價</option>
+        </select></label>
+        <label className="seal-tax"><input type="checkbox" checked={tax} onChange={e => setTax(e.target.checked)} /> 扣除 5% 市場稅</label>
+        <label>日均銷量下限 <input type="number" min="0" step="any" placeholder="不限" value={min} onChange={e => setMin(e.target.value)} /></label>
+        <label>上限 <input type="number" min="0" step="any" placeholder="不限" value={max} onChange={e => setMax(e.target.value)} /></label>
+      </div>
+      <div className="retainer-gap"><label>
+        <span>最低在售價與最近成交價相差</span>
+        <span className="gap-limit"><input type="number" min="0" step="any" placeholder="不限" aria-label="最低在售價與最近成交價的最大價差（Gil）" value={gap} onChange={e => setGap(e.target.value)} /> Gil 以內</span>
+      </label><span>留空不限，填 0 只看同價；設定上限後會排除缺價物品。</span></div>
+    </>}
+    <div className="controls retainer-controls">
+      <label>搜尋物品 <input className="seal-query" type="search" placeholder="例如黑暗物質、焦炭" value={query} onChange={e => setQuery(e.target.value)} /></label>
+      {npc && <span>商店直售基準：<b>{fmt(npc.per1000)} Gil／千軍票</b>{budget !== "" && npc.estimate != null ? " · " + fmt(npc.estimate) + " Gil（整數兌換）" : ""}</span>}
+    </div>
+    <p className="retainer-status" aria-live="polite">{entry ? "行情更新時間：" + new Date(entry.time).toLocaleString() : "尚無市場行情"}{loading && " · 載入中…"}</p>
+    {mode === "market" && entry && now - Date.parse(entry.time) > 3600000 && <strong>快取已超過 1 小時，請更新。</strong>}
+    {error && <p role="alert">{error}</p>}
+    {budget !== "" && (!Number.isSafeInteger(Number(budget)) || Number(budget) < 0) && <p role="alert">軍票必須是非負整數。</p>}
+    {min !== "" && max !== "" && Number(min) > Number(max) && mode === "market" && <p role="alert">上限不可低於下限。</p>}
+    {mode === "market" && rows.some(r => r.failed) && <p role="alert">部分物品查無行情，已用 — 標示。</p>}
+    <div className="table retainer-table seal-table" role="region" aria-label="軍票最佳變現排行" tabIndex={0}>
+      <MarketTable rows={rows} fields={fields} basis={mode === "market" ? basis : "vendor"} {...sorting} />
+      {!rows.length && <section>{loading ? "載入繁中軍票商店與行情…" : "沒有符合篩選條件的物品。"}</section>}
+    </div>
+    <p>Gil／千軍票 = 選定單價 ÷ 每個物品所需軍票 × 1,000（市場模式依設定扣稅）。預估收益以全部軍票換同一物品、整數兌換計算；剩餘軍票未計入收益。市場價格與銷量為全區觀測值，不保證在你的伺服器能以該價成交。</p>
+    {mode === "vendor" && <p>商店直售採遊戲資料的 NPC 收購價，不扣市場稅；部分唯一物品必須分批兌換與售出。</p>}
+  </>;
+}
 let catalog;
 function getCatalog() {
   catalog ??= loadItems().catch((error) => {
@@ -473,6 +559,8 @@ function App() {
             <h1>FFXIV 工具箱</h1>
             <p>比較四種雇員任務的繁中服收益與銷量。</p>
             <button onClick={() => nav("retainer")}>雇員最佳解 →</button>
+            <p>比較軍票兌換物品的市場變現效率與商店直售收益。</p>
+            <button onClick={() => nav("seals")}>軍票最佳變現 →</button>
             <p>查看 G1～G18 藏寶圖的繁中服行情。</p>
             <button onClick={() => nav("maps")}>藏寶圖 →</button>
             <p>比較戰鬥、能工巧匠與大地採集魔晶石壹型～拾貳型的行情。</p>
@@ -484,7 +572,7 @@ function App() {
             <p>安排每日與每週事項，追蹤倒數和一次性心願。</p>
             <button onClick={() => location.assign("/eorzea-journal/")}>星曆手帳 →</button>
           </>
-        ) : (page === "cosmic" || page === "cosmicSettings") ? null : page === "craft" ? <Craft /> : boards[page] ? (
+        ) : (page === "cosmic" || page === "cosmicSettings") ? null : page === "craft" ? <Craft /> : page === "seals" ? <SealBoard now={now} /> : boards[page] ? (
           <MarketBoard key={page} board={boards[page]} now={now} />
         ) : (
           <>
@@ -605,7 +693,7 @@ function App() {
           · © SQUARE ENIX CO., LTD. All Rights Reserved.
           <br />
           市場資料：<a href="https://universalis.app/">Universalis</a> ·
-          {(page === "materia" || page === "retainer") && <>物品圖示：<a href="https://xivapi.com/">XIVAPI</a> · </>}
+          {(page === "materia" || page === "retainer" || page === "seals") && <>物品圖示：<a href="https://xivapi.com/">XIVAPI</a> · </>}
           靈感來源：
           <a href="https://beherw.github.io/FFXIV_Market/">
             FFXIV Market by beherw
