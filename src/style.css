@@ -151,6 +151,23 @@ footer {
 aside h2 {
   letter-spacing: 0.5px;
 }
+@media (min-width: 651px) {
+  aside {
+    display: flex;
+    flex-direction: column;
+    position: sticky;
+    top: 0;
+    height: 100vh;
+    overflow-y: auto;
+  }
+  aside button {
+    margin: 6px 0;
+  }
+  aside release-log {
+    margin-top: auto;
+    padding-top: 12px;
+  }
+}
 aside button {
   background: #253f58;
   color: white;

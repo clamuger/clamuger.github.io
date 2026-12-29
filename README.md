@@ -23,7 +23,11 @@
 
 使用 Node.js 22 以上。執行 `npm ci`、`npm run dev`。修改 src 下原始碼，執行 `npm test` 和 `npm run build`。另以 `node scripts/verify.mjs` 實測完整任務資料與四項市場樣本，需要連線 GitHub 和 Universalis。
 
-GitHub Pages 從 main 根目錄發布。將建置產生的 index.html 和 site/ 一起提交。GitHub Actions 會重新建置、驗證市場串接，並在 main 比對公開網站 HTML、JS 與 CSS。
+GitHub Pages 從 main 根目錄發布。推送前先同步 origin/main，將本次日期、版號與使用者可見的更新寫在 core/release-log.js 的 entries 最前面，再執行建置。請一起提交建置產生的 index.html、site/、eorzea-journal/index.html 和 version.json。GitHub Actions 會用推送前的 main 重新建置並核對版號。
+
+網站從 v1.0.0 起算。建置以 origin/main 的 version.json 為基準，同一次推送前重建不會重複升版。一般推送 C 加一。在 src/tools.js 註冊新工具時，每個新 ID 讓 B 加一，C 歸零，改名時請保留原 ID。只有重大改版才手動將 major 加一，此時 B、C 都歸零。
+
+工具箱和星曆手帳在開啟、回到分頁及前景每 5 分鐘檢查一次 version.json。偵測到較高版號時，使用者可以重新整理或選「稍後」關閉本次頁面的提醒。建置後可用 `node scripts/check-update.mjs` 在本機模擬新版發布。
 
 ## [藏寶圖](https://clamuger.github.io/#/maps)
 

@@ -5,7 +5,7 @@
   "type": "module",
   "scripts": {
     "dev": "vite src",
-    "build": "vite build src --base=/site/ --outDir=../site --emptyOutDir && cp site/index.html index.html",
+    "build": "vite build src --base=/site/ --outDir=../site --emptyOutDir && node scripts/release.mjs",
     "test": "node --test"
   },
   "dependencies": {

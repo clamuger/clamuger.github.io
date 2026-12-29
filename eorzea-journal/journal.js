@@ -1,3 +1,4 @@
+import "../core/release-log.js";
 import { createStore } from "../core/store.js";
 import {
   done,
@@ -14,6 +15,8 @@ import {
   canMove,
   move,
 } from "./tasks.js";
+
+document.querySelector("footer").append(document.createElement("release-log"));
 
 const $ = (id) => document.getElementById(id),
   days = "日一二三四五六",

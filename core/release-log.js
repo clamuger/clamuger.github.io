@@ -1,0 +1,74 @@
+import { current } from "./update.js";
+
+// Keep newest releases first. Entries before versioning use dates only.
+const entries = [
+  {
+    version: "1.0.0",
+    date: "2026-12-29",
+    changes: [
+      "工具箱和星曆手帳現在會顯示版號。點開開發者日誌，就能查看歷次更新。",
+      "有新版時，頁面會提醒你重新整理。手邊的工作還沒完成，可以先選「稍後」。",
+    ],
+  },
+  {
+    date: "2026-12-29",
+    changes: [
+      "魔晶石行情可切換最低在售價與最近成交價，並以底色標示日均銷量。",
+      "新增宇宙探索預報，可查看天氣、任務倒數與事件紀錄，並設定提醒。",
+      "查詢行情或下載繁中資料遇到暫時性連線錯誤時，會自動重試。",
+    ],
+  },
+  {
+    date: "2026-12-27",
+    changes: [
+      "星曆手帳支援手動排序、封存心願，也能從任務庫挑選要追蹤的事項。",
+    ],
+  },
+];
+
+class ReleaseLog extends HTMLElement {
+  constructor() {
+    super();
+    const root = this.attachShadow({ mode: "open" });
+    root.innerHTML = `
+      <style>
+        :host { display:block; color:#bbcede; font:14px/1.6 system-ui,sans-serif }
+        button { font:inherit; color:inherit; cursor:pointer; background:none; border:0;
+          display:flex; gap:10px; align-items:center; min-height:40px; padding:0 6px; border-radius:6px }
+        button:hover, button:focus-visible { background:#253f58; color:white }
+        small { color:#85dfca; font:13px ui-monospace,monospace }
+        dialog { width:min(32rem,90vw); max-height:80dvh; box-sizing:border-box;
+          padding:0; color:#e8eef6; background:#152334; border:1px solid #40566e;
+          border-radius:16px; box-shadow:0 24px 80px #0008; overscroll-behavior:contain }
+        dialog::backdrop { background:#050b15bd }
+        header { display:flex; align-items:center; justify-content:space-between; padding:12px 20px;
+          position:sticky; top:0; background:#1c3045; border-bottom:1px solid #40566e }
+        h2 { font-size:19px; margin:0 }
+        article { margin:0 22px; padding:18px 0 }
+        article + article { border-top:1px solid #33485c }
+        strong { color:#85dfca; font-size:16px; margin-right:12px }
+        time { color:#bbcede; font-variant-numeric:tabular-nums }
+        ul { padding-left:20px; margin:8px 0 0 }
+        li + li { margin-top:6px }
+        li::marker { color:#85dfca }
+      </style>
+      <button aria-haspopup="dialog">開發者日誌 <small></small></button>
+      <dialog aria-labelledby="title">
+        <header><h2 id="title">開發者日誌</h2><button autofocus>關閉 ✕</button></header>
+        ${entries.map(({version, date, changes}) => `
+          <article>
+            ${version ? `<strong>v${version}</strong>` : ""}
+            <time>${date}</time>
+            <ul>${changes.map(change => `<li>${change}</li>`).join("")}</ul>
+          </article>`).join("")}
+      </dialog>`;
+    const dialog = root.querySelector("dialog");
+    root.querySelector("small").textContent = current === "0" ? "開發中" : "v" + current;
+    root.querySelector("button").onclick = () => {
+      dialog.showModal();
+      dialog.scrollTop = 0;
+    };
+    dialog.querySelector("button").onclick = () => dialog.close();
+  }
+}
+customElements.define("release-log", ReleaseLog);

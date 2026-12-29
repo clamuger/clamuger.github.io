@@ -8,20 +8,25 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
       - uses: actions/setup-node@v4
         with:
           node-version: 22
       - run: npm ci
       - run: npm test
       - run: npm run build
+        env:
+          RELEASE_BASE: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' && github.event.before || '' }}
+      - run: node scripts/check-update.mjs
       - run: node scripts/verify.mjs
-      - run: git diff --exit-code -- index.html site/
+      - run: git diff --exit-code -- index.html site/ version.json eorzea-journal/index.html
       - name: Verify published HTML and assets
         if: github.ref == 'refs/heads/main'
         run: |
           for i in {1..20}; do
             if curl -fsSL "https://clamuger.github.io/?v=$GITHUB_SHA-$i" | cmp - index.html; then
-              for asset in site/assets/*; do
+              for asset in site/assets/* version.json; do
                 curl -fsSL "https://clamuger.github.io/$asset" | cmp - "$asset" || exit 1
               done
               exit 0

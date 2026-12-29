@@ -1,3 +1,5 @@
+import "../core/release-log.js";
+import { tools } from "./tools.js";
 import Craft from "./Craft.jsx";
 import Cosmic from "./Cosmic.jsx";
 import { materia, grades, types, groups, toggleChoice, materiaRows, salesHeat } from "./materia.js";
@@ -457,12 +459,12 @@ function App() {
           FFXIV Tools
         </h2>
         <button onClick={() => nav("home")}>工具箱首頁</button>
-        <button onClick={() => nav("retainer")}>雇員最佳解</button>
-        <button onClick={() => nav("maps")}>藏寶圖</button>
-        <button onClick={() => nav("materia")}>魔晶石</button>
-        <button onClick={() => nav("craft")}>製作巨集 <small className="craft-beta">Beta 測試</small></button>
-        <button onClick={() => nav("cosmic")}>宇宙探索預報</button>
-        <button onClick={() => location.assign("/eorzea-journal/")}>星曆手帳</button>
+        {tools.map(({ id, name, href, beta }) => (
+          <button key={id} onClick={() => href ? location.assign(href) : nav(id)}>
+            {name}{beta && <small className="craft-beta"> Beta 測試</small>}
+          </button>
+        ))}
+        <release-log />
       </aside>
       <main>
         <Cosmic active={page === "cosmic" || page === "cosmicSettings"} settings={page === "cosmicSettings"} />
