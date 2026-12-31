@@ -1,15 +1,16 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { et, bell, sky, period, forecast, estimate, notices, hour } from "../src/cosmic.js";
+import { et, bell, sky, period, forecast, plusChains, notices, target } from "../src/cosmic.js";
 const timed = {
   p: 1,
   id: 10,
   jobs: ["採礦", "刻木"],
-  steps: [{ id: 10, name: "第一階段" }, { id: 11 }],
+  steps: [{ id: 10, name: "第一階段", rank: "A" }, { id: 11, name: "【高難+】目標", rank: "高難+" }],
   from: 0,
   to: 4,
 };
 const meta = {
+  p: 1,
   world: "甲",
   log: [],
   lead: 60,
@@ -53,7 +54,7 @@ test("an emergency blocks weather for 20 minutes but recruitment closes after 19
 });
 test("alerts match secondary jobs regardless of display filters, once per crossing", () => {
   const at = 24 * bell - 60000;
-  const s = { ...meta, p: 0, jobs: [], only: true };
+  const s = { ...meta, jobs: [], only: true };
   assert.equal(notices([timed], s, at - 500, at).length, 1);
   assert.equal(notices([timed], s, at, at + 500).length, 0);
   assert.equal(notices([timed], { ...s, done: [10, 11] }, at - 1, at).length, 0);
@@ -64,10 +65,14 @@ test("master switch silences subscriptions without clearing them", () => {
   assert.deepEqual(notices([timed],s,at-1,at),[]);
   assert.equal(notices([timed],{...s,reminders:true},at-1,at).length,1);
 });
-test("estimates remain local to world and planet", () => {
-  const [a, b, c, d] = estimate(0);
-  assert.deepEqual([a, b, c, d], [3 * hour, 3.75 * hour, 4.75 * hour, 6 * hour]);
-  const s = { ...meta, eventNotice: true, log: [{ world: "甲", p: 0, at: 0, type: "磁暴" }] };
-  assert.equal(notices([], s, b - 1, b).length, 1);
-  assert.equal(notices([], { ...s, world: "乙" }, b - 1, b).length, 0);
+test("only EX+ targets trigger alerts, at the prerequisite opening", () => {
+  const at = 24 * bell - 60000;
+  const regular = { ...timed, steps: [{ rank: "高難", name: "普通高難" }] };
+  const chains = [regular, timed, { ...timed, p: 0 }];
+  assert.equal(plusChains(chains).length, 2);
+  assert.equal(target(timed).id, 11);
+  assert.deepEqual(notices(chains, { ...meta, done: [], sky: ["1晴朗"], eventNotice: true,
+    log: [{ world: "甲", p: 1, at: at + 60000, type: "雷雨" }] }, at - 1, at),
+    ["行星法恩娜 · 採礦＋刻木 【高難+】目標（先接「第一階段」）"]);
+  assert.deepEqual(notices(chains, { ...meta, done: [11] }, at - 1, at), []);
 });

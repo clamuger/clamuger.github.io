@@ -3,15 +3,13 @@ import { createStore } from "../core/store.js";
 import {
   planets,
   jobs,
-  rewards,
-  ranks,
+  isPlus,
+  target,
+  plusChains,
   hour,
-  period,
   et,
-  sky,
   loadCatalog,
   forecast,
-  estimate,
   complete,
   subscribed,
   notices,
@@ -19,22 +17,19 @@ import {
 import "./cosmic.css";
 
 const initial = () => ({
-  p: 0,
+  p: 1,
   world: "陸行鳥",
   hours: 3,
   mode: "時間軸",
-  jobs: [...jobs],
+  jobs: ["烹調"],
   type: "",
-  rank: "",
   status: "",
-  reward: "",
   sort: "",
   only: false,
   chain: false,
   done: [],
   watch: [],
   roles: [],
-  sky: [],
   log: [],
   lead: 60,
   skip: true,
@@ -42,12 +37,20 @@ const initial = () => ({
   sound: false,
   volume: 40,
   desktop: false,
-  eventNotice: false,
 });
 const store = createStore({
   key: "clamuger-cosmic",
   initial,
-  migrations: [(v) => v, (v) => ({ reminders: true, ...v })],
+  migrations: [
+    (v) => v,
+    (v) => ({ reminders: true, ...v }),
+    (v) => ({
+      ...initial(), world: v.world, hours: v.hours, log: v.log, done: v.done,
+      jobs: v.jobs.length && v.jobs.length < jobs.length ? v.jobs : ["烹調"],
+      watch: v.watch, roles: v.roles, lead: v.lead, skip: v.skip,
+      reminders: v.reminders, sound: v.sound, volume: v.volume, desktop: v.desktop,
+    }),
+  ],
   validate: (v) =>
     v &&
     [0, 1].includes(v.p) &&
@@ -110,22 +113,17 @@ function Select({ label, items, value, set }) {
   );
 }
 function Events({ s, save, now, log }) {
-  const planet = planets[s.p],
-    types = [...planet.events, "機甲行動", "聯合工程"];
+  const types = planets[s.p].events;
   const [type, setType] = useState(types[0]),
-    [variant, V] = useState(""),
     [date, D] = useState(""),
     [world, W] = useState(s.world);
-  const last = log.filter((r) => planet.events.includes(r.type) && r.at <= now).at(-1);
-  const next = log.find((r) => r.at > now);
-  const [a, b, c, d] = last ? estimate(last.at) : [];
   function add(at) {
     const entry = {
       p: s.p,
       world: s.world,
       at,
       type,
-      variant: planet.events.includes(type) ? variant : "",
+
     };
     save({
       log: [...s.log.filter((r) => r.world !== s.world || r.p !== s.p || r.at !== at), entry].sort(
@@ -137,9 +135,7 @@ function Events({ s, save, now, log }) {
   return (
     <details className="cx-panel">
       <summary>
-        事件紀錄 · {s.world} ·{" "}
-        {last ? last.type + " " + time(last.at, true) + " 開始" : "尚無緊急紀錄"}{" "}
-        {next && " · " + next.type + " 倒數 " + left(next.at - now)}
+        緊急天氣修正 · {s.world}
       </summary>
       <div className="cx-row">
         <label>
@@ -152,50 +148,19 @@ function Events({ s, save, now, log }) {
           切換伺服器
         </button>
       </div>
-      {last && (
-        <p className="cx-accent">
-          {now < last.at + 1200000
-            ? "停止接取 " + time(last.at + 1140000) + " · 結束 " + time(last.at + 1200000)
-            : now > d
-              ? "已超出推估區間，請更新紀錄"
-              : "下次可能 " +
-                time(a, true) +
-                " – " +
-                time(d, true) +
-                " · 常見 " +
-                time(b) +
-                " – " +
-                time(c)}
-        </p>
-      )}
-      <p>
-        依上次開場推估 3–6 小時，常見 3 小時 45 分至 4 小時 45
-        分。國際服玩家觀察，可能延後。僅記錄在這台裝置。
-      </p>
+      <p>依遊戲公告登錄開場時間，扣除受影響的 20 分鐘天氣限定時段。僅儲存在此裝置。</p>
       <div className="cx-row">
         <select
           aria-label="事件"
           value={type}
-          onChange={(e) => {
-            setType(e.target.value);
-            V("");
-          }}
+          onChange={(e) => setType(e.target.value)}
         >
           {types.map((x) => (
             <option key={x}>{x}</option>
           ))}
         </select>
-        {planet.events.includes(type) && (
-          <select aria-label="變體" value={variant} onChange={(e) => V(e.target.value)}>
-            <option value="">未知變體</option>
-            <option value="1">第 1 組</option>
-            <option value="2">第 2 組</option>
-          </select>
-        )}
         <button onClick={() => add(Date.now())}>剛剛開始</button>
-        {planet.events.includes(type) && (
-          <button onClick={() => D(inputDate(Date.now() + 300000))}>填入 5 分鐘後</button>
-        )}
+        <button onClick={() => D(inputDate(Date.now() + 300000))}>填入 5 分鐘後</button>
         <label>
           開場時間{" "}
           <input type="datetime-local" step="1" value={date} onChange={(e) => D(e.target.value)} />
@@ -204,11 +169,10 @@ function Events({ s, save, now, log }) {
           登錄時間
         </button>
       </div>
-      <p>預告請填實際開場時間。變體未知時列出兩組可能任務，編號依資料表順序。</p>
       <div className="cx-log">
         {[...log].reverse().map((r) => (
           <div className="cx-row" key={r.at}>
-            {time(r.at, true)}　{r.type} {r.variant}
+            {time(r.at, true)}　{r.type}
             <button onClick={() => save({ log: s.log.filter((x) => x !== r) })}>移除</button>
           </div>
         ))}
@@ -261,7 +225,7 @@ function Switch({ s, save }) {
     </button>
   );
 }
-function Alerts({ s, save, message }) {
+function Alerts({ s, save, message, data }) {
   async function desktop() {
     if (s.desktop) return save({ desktop: false });
     if (!window.Notification || (await Notification.requestPermission()) !== "granted")
@@ -271,26 +235,10 @@ function Alerts({ s, save, message }) {
   return (
     <div className="cx-panel">
       <h2>
-        提醒設定 · {s.watch.length} 個任務、{s.roles.length} 個職業、{s.sky.length} 種天氣
+        {planets[s.p].name} · 高難＋提醒 · {data?.filter(c => c.p === s.p && s.watch.includes(c.id)).length ?? 0} 個任務、{s.roles.length} 個職業
       </h2>
-      <p>選取整個職業可提醒其所有限定任務。請保持工具箱分頁開啟，背景分頁休眠可能延遲提醒。</p>
+      <p>只提醒目前星球的高難＋。連續任務會在首關開放時提醒。請保持工具箱分頁開啟，背景分頁休眠可能延遲提醒。</p>
       <Choices items={jobs} value={s.roles} set={(roles) => save({ roles })} />
-      <div className="cx-row">
-        {planets.map((p, i) => (
-          <div key={p.name}>
-            {p.name}
-            <Choices
-              items={p.weather}
-              value={p.weather.filter((w) => s.sky.includes(i + w))}
-              set={(v) =>
-                save({
-                  sky: [...s.sky.filter((k) => !k.startsWith(String(i))), ...v.map((w) => i + w)],
-                })
-              }
-            />
-          </div>
-        ))}
-      </div>
       <div className="cx-row">
         <label>
           提醒時間{" "}
@@ -304,28 +252,18 @@ function Alerts({ s, save, message }) {
         </label>
         <label>
           <input type="checkbox" checked={s.skip} onChange={() => save({ skip: !s.skip })} />
-          略過整條已完成的任務
+          略過已勾選完成的高難＋
         </label>
         <button aria-pressed={s.desktop} onClick={desktop}>
           桌面通知{s.desktop ? "已開啟" : "已關閉"}
         </button>
       </div>
-      <label>
-        <input
-          type="checkbox"
-          checked={s.eventNotice}
-          onChange={() => save({ eventNotice: !s.eventNotice })}
-        />
-        提醒已登錄的開場與緊急事件常見區間
-      </label>
     </div>
   );
 }
-const pay = (amounts) =>
-  amounts
-    .map((v, i) => (v ? rewards[i] + " " + v : ""))
-    .filter(Boolean)
-    .join(" · ");
+function tickets(n) {
+  return n ? "票據　銅 " + n + "  ·  銀 " + n * 4 + "  ·  金 " + n * 5 : "";
+}
 // Icon identifiers from the TC Weather sheet, served by XIVAPI.
 const icons = {
   晴朗: 60202,
@@ -358,7 +296,7 @@ function Weather({ name }) {
 function Countdown({ start, end, now }) {
   const live = start <= now;
   const clock = (t) => time(t);
-  const day = (t) => new Date(t).toDateString() !== new Date(now).toDateString();
+  const day = (t) => new Date(t).toDateString() === new Date(now).toDateString() ? "" : t < now ? "昨日 " : "明日 ";
   return (
     <div className={live ? "cx-clock live" : "cx-clock"}>
       <strong>
@@ -366,8 +304,8 @@ function Countdown({ start, end, now }) {
       </strong>
       {live && <progress aria-label="剩餘可接取時間" max={end - start} value={end - now} />}
       <small>
-        {day(start) ? "明日 " : ""}
-        {clock(start)} – {!day(start) && day(end) ? "明日 " : ""}
+        {day(start)}
+        {clock(start)} – {day(start) !== day(end) ? day(end) : ""}
         {clock(end)}
       </small>
     </div>
@@ -375,7 +313,8 @@ function Countdown({ start, end, now }) {
 }
 function Mission({ row, s, save, now }) {
   const { c, start, end } = row,
-    first = c.steps[0];
+    goal = target(c);
+  const before = c.steps.slice(0, c.steps.indexOf(goal));
   const check = (m) => (
     <label>
       <input
@@ -387,13 +326,13 @@ function Mission({ row, s, save, now }) {
     </label>
   );
   return (
-    <article className="cx-mission">
+    <article className="cx-mission" aria-label={goal.name}>
       {start != null ? (
         <Countdown {...{ start, end, now }} />
       ) : (
         <div>
           {c.type}
-          <small>{c.type === "緊急" ? "依事件公告" : "依角色進度"}</small>
+          {c.type === "一般" && <small>依角色進度</small>}
         </div>
       )}
       <div>
@@ -401,26 +340,31 @@ function Mission({ row, s, save, now }) {
         <small>{c.required ? <Weather name={c.required} /> : c.label}</small>
       </div>
       <div>
-        {check(first)}
+        {check(goal)}
+        {goal.id === 877 && <small>法恩娜開拓紀錄 14 解鎖最後一關</small>}
+        {before.length > 0 && (
+          <small>首關起依序完成　{before.map(m => m.name + "（金牌 " + m.gold + "）").join(" → ")}</small>
+        )}
+        {goal.amounts[0] > 0 && (
+          <small className="cx-accent">
+            {tickets(goal.amounts[0])}
+            {c.total[0] > goal.amounts[0] && "　全鏈金牌共 " + c.total[0] * 5 + " 張"}
+          </small>
+        )}
         {c.steps.length > 1 && (
           <details>
-            <summary>
-              {c.steps.map((m) => m.rank).join(" → ")} · 完成{" "}
-              {c.steps.filter((m) => s.done.includes(m.id)).length}/{c.steps.length} · 查看各階段
-            </summary>
-            <small>後續階段需前一階段達金牌，以遊戲內提示為準。</small>
-            {c.steps.map((m, i) => (
-              <div key={m.id}>
-                {i ? check(m) : "① " + m.name}
-                <small>{pay(m.amounts)}</small>
-              </div>
-            ))}
+            <summary>查看 {c.steps.length} 階段 · 前一關金牌解鎖下一關</summary>
+            <ol>
+              {c.steps.map((m, i) => (
+                <li key={m.id}>
+                  {isPlus(m) && m !== goal ? check(m) : m.name}
+                  {m.gold > 0 && "（金牌 " + m.gold + "）"}
+                  {m.amounts[0] > 0 && <small>{tickets(m.amounts[0])}</small>}
+                </li>
+              ))}
+            </ol>
           </details>
         )}
-        <small>
-          {c.steps.length > 1 ? "合計 · " : ""}
-          {pay(c.total)}
-        </small>
       </div>
       {c.type !== "一般" && (
         <button
@@ -489,19 +433,17 @@ function Missions({ s, save, now, alerts, data }) {
       s.mode === "任務庫"
         ? data.filter((c) => c.p === s.p).map((c) => ({ c }))
         : forecast(data, s.p, now, now + s.hours * hour, alerts);
-    const k = rewards.indexOf(s.sort);
+
     const selected = list.filter(
       ({ c }) =>
         c.jobs.some((j) => s.jobs.includes(j)) &&
         (!s.only || subscribed(c, s)) &&
         (!s.chain || c.steps.length > 1) &&
         (!s.type || c.type === s.type) &&
-        (!s.rank || c.steps.some((m) => m.rank === s.rank)) &&
-        (!s.status || complete(c, s) === (s.status === "已完成")) &&
-        (!s.reward || c.total[rewards.indexOf(s.reward)] > 0),
+        (!s.status || complete(c, s) === (s.status === "已完成")),
     );
     return selected.sort(
-      (a, b) => (k >= 0 ? b.c.total[k] - a.c.total[k] : 0) || a.start - b.start || a.c.id - b.c.id,
+      (a, b) => (s.sort ? b.c.total[0] - a.c.total[0] : 0) || a.start - b.start || a.c.id - b.c.id,
     );
   }, [s, data, Math.floor(now / 1000)]);
   const render = (row) => <Mission key={row.c.id + "-" + row.start} {...{ row, s, save, now }} />;
@@ -517,16 +459,14 @@ function Missions({ s, save, now, alerts, data }) {
             {mode}
           </button>
         ))}
-        <span>{rows.length} 筆 · 基礎報酬，不含評價加成</span>
+        <span>{rows.length} 筆 · {s.p ? "連續任務以首關開放時間預報" : "渴望灣不發法恩娜票據"}</span>
       </div>
       <details className="cx-panel">
         <summary>
-          篩選與排序 · {s.jobs.length} 個職業{" "}
+          篩選與排序 · {s.jobs.length === 1 ? s.jobs[0] : s.jobs.length + " 個職業"}{" "}
           {[
             s.type,
-            s.rank,
             s.status,
-            s.reward,
             s.sort && s.sort + " ↓",
             s.only && "已設定提醒",
             s.chain && "連續任務",
@@ -550,17 +490,9 @@ function Missions({ s, save, now, alerts, data }) {
         <div className="cx-row">
           <Select
             label="類型"
-            items={
-              s.mode === "任務庫" ? ["時間", "天氣", "緊急", "一般"] : ["時間", "天氣", "緊急"]
-            }
+            items={s.mode === "任務庫" && !s.p ? ["時間", "天氣", "一般"] : ["時間", "天氣"]}
             value={s.type}
             set={(type) => save({ type })}
-          />
-          <Select
-            label="難度"
-            items={[...ranks.slice(1), "緊急"]}
-            value={s.rank}
-            set={(rank) => save({ rank })}
           />
           <Select
             label="完成狀態"
@@ -568,23 +500,15 @@ function Missions({ s, save, now, alerts, data }) {
             value={s.status}
             set={(status) => save({ status })}
           />
-          <Select
-            label="含報酬"
-            items={rewards}
-            value={s.reward}
-            set={(reward) => save({ reward })}
-          />
-          <label>
-            排序{" "}
-            <select value={s.sort} onChange={(e) => save({ sort: e.target.value })}>
-              <option value="">預設</option>
-              {rewards.map((x) => (
-                <option key={x} value={x}>
-                  {x} ↓
-                </option>
-              ))}
-            </select>
-          </label>
+          {s.p === 1 && (
+            <label>
+              排序{" "}
+              <select value={s.sort} onChange={(e) => save({ sort: e.target.value })}>
+                <option value="">預設</option>
+                <option value="整鏈票據">整鏈票據 ↓</option>
+              </select>
+            </label>
+          )}
           <label>
             <input type="checkbox" checked={s.only} onChange={() => save({ only: !s.only })} />
             已設定提醒
@@ -596,11 +520,9 @@ function Missions({ s, save, now, alerts, data }) {
           <button
             onClick={() =>
               save({
-                jobs,
+                jobs: ["烹調"],
                 type: "",
-                rank: "",
                 status: "",
-                reward: "",
                 sort: "",
                 only: false,
                 chain: false,
@@ -612,7 +534,7 @@ function Missions({ s, save, now, alerts, data }) {
         </div>
       </details>
       {!rows.length ? (
-        <p>目前無符合條件的任務。可重設篩選、延長預報或到任務庫查看所有任務。</p>
+        <p>目前無符合條件的任務。可重設篩選、延長預報或到任務庫查看高難＋。</p>
       ) : s.mode === "職業表格" ? (
         <JobTable selected={s.jobs} {...{ rows, render, now }} />
       ) : (
@@ -660,11 +582,12 @@ export default function Cosmic({ active, settings, nav }) {
   }
   const enabled =
     active ||
-    !!(s?.reminders && (s.eventNotice || s.watch.length || s.roles.length || s.sky.length));
+    !!(s?.reminders && (s.watch.length || s.roles.length));
   useEffect(() => {
     if (!enabled || data) return;
     E("");
     loadCatalog()
+      .then(plusChains)
       .then(setData)
       .catch((e) => E(e.message));
   }, [enabled, retry]);
@@ -707,26 +630,24 @@ export default function Cosmic({ active, settings, nav }) {
         </div>
         <p>{s.reminders ? "變更會自動儲存。" : "已暫停所有提醒，設定與訂閱仍會保留。"}</p>
         <Sound s={s} save={save} message={M} />
-        <Alerts s={s} save={save} message={M} />
+        <Alerts data={data} s={s} save={save} message={M} />
       </section>
     );
   const p = planets[s.p],
     log = s.log.filter((r) => r.world === s.world && r.p === s.p);
   const alerts = log.filter((r) => p.events.includes(r.type));
-  const current = alerts.filter((r) => r.at <= now && r.at + 1200000 > now).at(-1);
-  const skies = sky(s.p, now, now + s.hours * hour);
   return (
     <section className="cosmic">
       {toast}
       <div className="cx-row">
-        <h1>宇宙探索預報</h1>
+        <h1>高難＋預報</h1>
         <span>
           艾 {et(now)}　本 {time(now).slice(0, 5)}
         </span>
       </div>
       <div className="cx-row">
         {planets.map(({ name }, i) => (
-          <button key={i} aria-pressed={s.p === i} onClick={() => save({ p: i })}>
+          <button key={i} aria-pressed={s.p === i} onClick={() => save({ p: i, type: "", sort: "" })}>
             {name}
           </button>
         ))}
@@ -748,33 +669,11 @@ export default function Cosmic({ active, settings, nav }) {
           </button>
         </div>
       </div>
-      <div className="cx-sky">
-        <div>
-          <small>{current ? "已登錄緊急天氣" : "目前一般天氣"}</small>
-          <strong>
-            <Weather name={current?.type || skies[0].name} />
-          </strong>
-          <span>
-            {left((current ? current.at + 1200000 : (Math.floor(now / period) + 1) * period) - now)}{" "}
-            後{current ? "結束" : "更新"}
-          </span>
-        </div>
-        <div className="cx-strip">
-          {skies.map((w, i) => (
-            <div key={w.start}>
-              <small>{i ? time(w.start) : current ? "原預報" : "現在"}</small>
-              <b>
-                <Weather name={w.name} />
-              </b>
-            </div>
-          ))}
-        </div>
-      </div>
-      <p>一般預報可能被緊急事件覆蓋。請登錄遊戲公告以更新天氣任務與緊急任務。</p>
-      <Events key={s.p + "-" + s.world} {...{ s, save, now, log }} />
-
       {data ? (
-        <Missions {...{ s, save, now, alerts, data }} />
+        <>
+          <Missions {...{ s, save, now, alerts, data }} />
+          <Events key={s.p + "-" + s.world} {...{ s, save, now, log: alerts }} />
+        </>
       ) : err ? (
         <p role="alert">
           任務載入失敗 · {err} <button onClick={() => R(retry + 1)}>重試</button>

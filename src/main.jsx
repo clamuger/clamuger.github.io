@@ -580,7 +580,7 @@ function App() {
             <button onClick={() => nav("materia")}>魔晶石 →</button>
             <p>輸入職業能力與配方，產生繁中製作巨集。</p>
             <button onClick={() => nav("craft")}>製作巨集 <small className="craft-beta">Beta 測試</small> →</button>
-            <p>查詢星球天氣、限定任務與報酬，設定開放提醒。</p>
+            <p>預報高難＋的開放時段，查看票據、前置任務與金牌門檻。</p>
             <button onClick={() => nav("cosmic")}>宇宙探索預報 →</button>
             <p>安排每日與每週事項，追蹤倒數和一次性心願。</p>
             <button onClick={() => location.assign("/eorzea-journal/")}>星曆手帳 →</button>

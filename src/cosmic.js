@@ -81,6 +81,7 @@ export function catalog({
       id,
       name: row[1].replace(/^\uE0BE\s*/, ""),
       rank: row[6] === "True" ? "緊急" : ranks[row[7]],
+      gold: +row[11],
       amounts,
     };
     let chain = byId.get(+row[17]);
@@ -122,7 +123,7 @@ export function catalog({
   return chains;
 }
 export async function loadCatalog() {
-  const key = "cosmic-catalog-v1-" + version;
+  const key = "cosmic-catalog-v2-" + version;
   try {
     const data = JSON.parse(localStorage.getItem(key));
     if (data?.length === 874 && data.every((c) => c.steps?.length && c.total?.length === 8))
@@ -176,39 +177,23 @@ export function forecast(chains, p, now, end, records = []) {
   }
   return out;
 }
-export function estimate(at) {
-  return [3, 3.75, 4.75, 6].map((h) => at + h * hour);
-}
-export const complete = (c, s) => c.steps.every((m) => s.done.includes(m.id));
+// Keep the original root for the opening time, prerequisites and stored subscriptions.
+export const isPlus = (m) => m.rank === "高難+";
+export const target = (c) => c.steps.find(isPlus);
+export const plusChains = (chains) => chains.filter(target);
+export const complete = (c, s) => c.steps.filter(isPlus).every((m) => s.done.includes(m.id));
 export const subscribed = (c, s) =>
   s.watch.includes(c.id) || c.jobs.some((j) => s.roles.includes(j));
 export function notices(chains, s, last, now) {
   if (s.reminders === false) return [];
-  const lead = s.lead * 1000,
-    out = new Set();
-  const due = (t) => t > last && t <= now;
-  planets.forEach(({ name, events }, p) => {
-    const log = s.log.filter((r) => r.p === p && r.world === s.world);
-    const alerts = log.filter((r) => events.includes(r.type));
-    const end = now + lead + 1;
-    for (const { c, start } of forecast(chains, p, last, end, alerts)) {
-      if (!due(start - lead) || !subscribed(c, s) || (s.skip && complete(c, s))) continue;
-      out.add(name + " · " + c.jobs.join("＋") + " " + c.steps[0].name);
-    }
-    for (const w of sky(p, last, end)) {
-      if (
-        due(w.start - lead) &&
-        s.sky.includes(p + w.name) &&
-        weather(p, w.start / period - 1) !== w.name &&
-        !alerts.some((r) => r.at <= w.start && w.start < r.at + 1200000)
-      )
-        out.add(name + " · " + w.name);
-    }
-    if (s.eventNotice) {
-      for (const r of log) if (due(r.at - lead)) out.add(name + " · " + r.type);
-      const prev = alerts.filter((r) => r.at <= now).at(-1);
-      if (prev && due(estimate(prev.at)[1])) out.add(name + " · 進入緊急事件常見區間（推估）");
-    }
-  });
+  const lead = s.lead * 1000, out = new Set();
+  const { name, events } = planets[s.p];
+  const alerts = s.log.filter((r) => r.p === s.p && r.world === s.world && events.includes(r.type));
+  for (const { c, start } of forecast(plusChains(chains), s.p, last, now + lead + 1, alerts)) {
+    if (start - lead <= last || start - lead > now || !subscribed(c, s) || (s.skip && complete(c, s))) continue;
+    const first = c.steps[0];
+    out.add(name + " · " + c.jobs.join("＋") + " " + target(c).name +
+      (isPlus(first) ? "" : "（先接「" + first.name + "」）"));
+  }
   return [...out];
 }

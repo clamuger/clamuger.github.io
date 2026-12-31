@@ -10,7 +10,7 @@ try {
   page.on("pageerror", (e) => errors.push(e.message));
   await page.route("http://localhost/**", (route) => {
     const path = new URL(route.request().url()).pathname;
-    return route.fulfill({ path: path === "/" ? "index.html" : "." + path });
+    return route.fulfill({ path: path === "/" ? "index.html" : path.startsWith("/cosmic") ? "." + path + "/index.html" : "." + path });
   });
   if (process.env.COSMIC_CSV)
     await page.route("https://raw.githubusercontent.com/**", (route) =>
@@ -55,31 +55,41 @@ try {
     [33, 33],
   );
   if (process.env.COSMIC_SCREEN) await page.screenshot({ path: process.env.COSMIC_SCREEN });
-  await click("行星法恩娜");
+  const cards = page.locator(".cx-mission");
+  const plusOnly = async () => {
+    const labels = await cards.evaluateAll(nodes => nodes.map(n => n.getAttribute("aria-label")));
+    assert(labels.length > 0 && labels.every(name => name.startsWith("【高難+】")));
+  };
+  await plusOnly();
   await click("任務庫");
-  await page.locator("summary").filter({ hasText: "篩選與排序" }).click();
-  await page.getByLabel("含報酬").selectOption({ label: "票據" });
-  await page.locator(".cx-mission").first().locator("input").first().check();
+  assert.equal(await cards.count(), 4);
+  await plusOnly();
+  const chain = page.getByRole("article", { name: "【高難+】製作究極營養補充品" });
+  assert.match(await chain.innerText(), /ET 4–6/);
+  assert.match(await chain.innerText(), /開發應急食品.*2000.*開發熬夜專用食品.*1000/);
+  assert.match(await chain.innerText(), /銅 45.*銀 180.*金 225/);
+  await chain.locator("input").first().check();
+  await chain.getByRole("button", { name: "提醒我" }).click();
   await page.reload();
-  await page.locator(".cx-mission").first().waitFor();
-  assert(await page.locator(".cx-mission").first().locator("input").first().isChecked());
+  await chain.waitFor();
+  assert(await chain.locator("input").first().isChecked());
   await page.locator("summary").filter({ hasText: "篩選與排序" }).click();
+  await click("全選");
+  assert.equal(await cards.count(), 44);
+  await plusOnly();
   await click("重設篩選");
   await click("渴望灣");
+  await plusOnly();
+  await click("行星法恩娜");
   await click("時間軸");
-  await page.locator("summary").filter({ hasText: "事件紀錄" }).click();
-  await click("剛剛開始");
-  await page.getByLabel("類型").selectOption({ label: "緊急" });
-  await page.locator(".cx-mission").first().waitFor();
-  assert.equal(await page.locator(".cx-mission").count(), 11);
-  await click("提醒我");
+  await plusOnly();
   await page.setViewportSize({ width: 375, height: 800 });
   assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
   await click("職業表格");
   await click("工具箱首頁");
   await click("宇宙探索預報");
   await click("音效與提醒設定");
-  await page.getByText(/提醒設定 · 1 個任務/).waitFor();
+  await page.getByText(/高難＋提醒 · 1 個任務/).waitFor();
   assert.deepEqual(errors, []);
   console.log("Cosmic browser checks passed");
 } finally {
