@@ -1,3 +1,4 @@
+import Submarine from "./Submarine.jsx";
 import Fashion from "./Fashion.jsx";
 import "../core/release-log.js";
 import { paths, tools } from "./tools.js";
@@ -582,10 +583,12 @@ function App() {
             <button onClick={() => nav("craft")}>製作巨集 <small className="craft-beta">Beta 測試</small> →</button>
             <p>預報高難＋的開放時段，查看票據、前置任務與金牌門檻。</p>
             <button onClick={() => nav("cosmic")}>宇宙探索預報 →</button>
+            <p>記錄主線開圖進度，依收船時間比較 1123 與 3123 航線。</p>
+            <button onClick={() => nav("submarine")}>潛水艇開圖助手 →</button>
             <p>安排每日與每週事項，追蹤倒數和一次性心願。</p>
             <button onClick={() => location.assign("/eorzea-journal/")}>星曆手帳 →</button>
           </>
-        ) : (page === "cosmic" || page === "cosmicSettings") ? null : page === "fashion" ? <Fashion now={now} Icon={ItemIcon} Copy={CopyName} /> : page === "craft" ? <Craft /> : page === "seals" ? <SealBoard now={now} /> : boards[page] ? (
+        ) : (page === "cosmic" || page === "cosmicSettings") ? null : page === "submarine" ? <Submarine now={now} /> : page === "fashion" ? <Fashion now={now} Icon={ItemIcon} Copy={CopyName} /> : page === "craft" ? <Craft /> : page === "seals" ? <SealBoard now={now} /> : boards[page] ? (
           <MarketBoard key={page} board={boards[page]} now={now} />
         ) : (
           <>

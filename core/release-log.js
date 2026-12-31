@@ -2,6 +2,7 @@ import { current } from "./update.js";
 
 // Keep newest releases first. Entries before versioning use dates only.
 const entries = [
+  { version: "1.3.0", date: "2027-01-01", changes: ["新增潛水艇開圖助手，記錄主線進度、比較普通零件航線並預留收船緩衝。"] },
   { version: "1.2.12", date: "2026-12-31", changes: ["宇宙工具升級改按有效點數合計排序，I～V 每點等值，成功率只用於估算每分鐘點數。"] },
   { version: "1.2.11", date: "2026-12-31", changes: ["宇宙工具升級可填初級與中級完成數，依工具階段自動估算研究加成與每分鐘收益。"] },
   { version: "1.2.10", date: "2026-12-31", changes: ["宇宙工具升級預設略過高難、高難＋及需要高難前置的任務，可取消勾選。"] },

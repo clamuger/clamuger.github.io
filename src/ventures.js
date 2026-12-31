@@ -2,6 +2,11 @@ import { request } from "./request.js";
 import Papa from "papaparse";
 export const version = "8adc04cbe4eb469017025a80d9a439451805523d";
 const hashes = {
+  SubmarineExploration: "f1de61ca26ef3c6cd47cf9d5d12cee09e2d7ef7315cf454a4e685187019d4953",
+  SubmarineMap: "ecbee1e91513fca9832add1f9fa0c1ce685c3f156f9f00307f243639df0e211d",
+  SubmarinePart: "7d1b962da02dc5e4f609445e1465086ab6d6b094bdf69bdc8baab0dcca596ee6",
+  SubmarineRank: "0f7b39ac9d887856be4326a3641960cd3be45172d113a0dd6e5b9553aae68d06",
+
   ClassJobCategory: "9f165a88888e185d2fb87b5d9ba654862701621f600d22bcb8e127feaffba4f4",
   GCScripShopItem: "6ca332c35c477e276e5c7c93f9c4585567428abdcde953e6d8cc65cb0e9cc0c0",
   GCScripShopCategory: "3ff9b6f5e10f37a0d8fbc5133045881168ba1df12b4665303219c050afac4133",
@@ -31,7 +36,7 @@ export async function read(sheet, visit) {
   Papa.parse(new TextDecoder().decode(bytes), {
     delimiter: ",",
     step: ({ data }) => {
-      if (+data[0] > 0) visit(data);
+      if (+data[0] > 0 || (sheet === "SubmarineExploration" && data[0] === "0")) visit(data);
     },
   });
 }

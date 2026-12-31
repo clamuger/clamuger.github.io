@@ -76,3 +76,9 @@ encode 與 decode 處理外部 JSON。snapshots 回傳可供使用者選擇的�
 
 建置後以 `FASHION_CSV=/path/to/tc CHROME_PATH=/path/to/chrome node scripts/check-fashion.mjs` 驗證，需固定版 Item.csv 和 ClassJobCategory.csv。
 
+
+## 潛水艇開圖助手
+
+`/submarine` 追蹤一份本機進度。預設 Lv.95、溺沒海 B、自動週期、緩衝 2 小時。首次請指定最遠主線點。以固定繁中版 SubmarineExploration、SubmarineMap、SubmarineRank、SubmarinePart 表核算等級、容量、速度、航程和基礎經驗。解鎖前置參考 [SubmarineTracker](https://github.com/Infiziert90/SubmarineTracker/blob/master/SubmarineTracker/Data/Unlocks.cs)，時間與距離參考 [SubExplPretty](https://github.com/Infiziert90/SubmarineTracker/blob/master/SubmarineTracker/SubExplPretty.cs) 和 Voyage。最後一張以南蒼茫洋 T 為終點，不預測下版海圖。
+
+普通 1123 / 3123 可行單點優先決定 24 或 48 小時週期，再列舉同海域含必跑點的至多五站排列，經驗相同取耗時短者。耗時含固定 12 小時。改良試算只比較滿足單點時限的最少替換數，不估價格。以遊戲實際發現為準。

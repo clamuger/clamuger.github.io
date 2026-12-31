@@ -7,6 +7,7 @@ export const tools = [
   { id: "materia", name: "魔晶石" },
   { id: "craft", name: "製作巨集", beta: true },
   { id: "cosmic", name: "宇宙探索預報" },
+  { id: "submarine", name: "潛水艇開圖助手" },
   { id: "journal", name: "星曆手帳", href: "/eorzea-journal/" },
 ];
 
