@@ -135,7 +135,7 @@ function Progress({ s, save, hidden }) {
   }
   return (
     <details className="cx-panel cx-progress">
-      <summary>建設進度 · {stage ? project.name + " · " + stage.status : "尚未指定工程"} · 隱藏 {hidden} 組</summary>
+      <summary>建設進度 · {planets[s.p].name} · {stage ? project.name + " · " + stage.status : "尚未指定工程"}{hidden != null && " · 隱藏 " + hidden + " 組"}</summary>
       <div className="cx-row">
         <label>建設工程{" "}
           <select value={project?.stages[0].id ?? ""} onChange={e => choose(+e.target.value)}>
@@ -625,10 +625,12 @@ export default function Cosmic({ active, settings, nav }) {
         {toast}
         <div className="cx-row">
           <button onClick={() => nav("cosmic")}>← 返回預報</button>
-          <h1>音效與提醒</h1>
+          <h1>預報設定</h1>
           <Switch {...{ s, save }} />
         </div>
         <p>{s.reminders ? "變更會自動儲存。" : "已暫停所有提醒，設定與訂閱仍會保留。"}</p>
+        <Progress key={s.p} s={s} save={save}
+          hidden={data && data.filter(c => c.p === s.p).length - available.length} />
         <Sound s={s} save={save} message={M} />
         <Alerts data={available} s={s} save={save} message={M} />
       </section>
@@ -664,15 +666,13 @@ export default function Cosmic({ active, settings, nav }) {
         </select>
         <div className="cx-actions">
           <Switch {...{ s, save }} />
-          <button aria-label="音效與提醒設定" onClick={() => nav("cosmicSettings")}>
+          <button aria-label="預報設定" onClick={() => nav("cosmicSettings")}>
             ⚙ 設定
           </button>
         </div>
       </div>
       {data ? (
         <>
-          <Progress key={s.p} s={s} save={save}
-            hidden={data.filter(c => c.p === s.p).length - available.length} />
           <Missions {...{ s, save, now, alerts }} data={available} />
           <Events key={s.p + "-" + s.world} {...{ s, save, now, log: alerts }} />
         </>
