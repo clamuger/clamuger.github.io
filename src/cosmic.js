@@ -51,6 +51,15 @@ export function sky(p, now, end) {
   }
   return out;
 }
+// WKSMissionUnit[15] references a lottery condition, not a development log number.
+// 3–10 are paired-job conditions and do not require a construction milestone.
+const requiredLog = { 1: 8, 2: 13, 11: 8, 12: 14 };
+export const progressKey = (s) => s.p + ":" + s.world;
+export const progress = (s) => s.progress?.[progressKey(s)] ?? (s.p ? 12 : 13);
+export function unlocked(chains, s) {
+  const level = progress(s);
+  return chains.filter(c => c.p === s.p && (c.minLog ?? 0) <= level);
+}
 export function catalog({
   MissionUnit,
   MissionReward,
@@ -114,6 +123,7 @@ export function catalog({
       chains.push(chain);
     }
     byId.set(id, chain);
+    chain.minLog = Math.max(chain.minLog ?? 0, requiredLog[row[15]] ?? 0);
     chain.steps.push(step);
     amounts.forEach((v, i) => (chain.total[i] += v));
   }
@@ -123,7 +133,7 @@ export function catalog({
   return chains;
 }
 export async function loadCatalog() {
-  const key = "cosmic-catalog-v2-" + version;
+  const key = "cosmic-catalog-v3-" + version;
   try {
     const data = JSON.parse(localStorage.getItem(key));
     if (data?.length === 874 && data.every((c) => c.steps?.length && c.total?.length === 8))
@@ -189,7 +199,7 @@ export function notices(chains, s, last, now) {
   const lead = s.lead * 1000, out = new Set();
   const { name, events } = planets[s.p];
   const alerts = s.log.filter((r) => r.p === s.p && r.world === s.world && events.includes(r.type));
-  for (const { c, start } of forecast(plusChains(chains), s.p, last, now + lead + 1, alerts)) {
+  for (const { c, start } of forecast(unlocked(plusChains(chains), s), s.p, last, now + lead + 1, alerts)) {
     if (start - lead <= last || start - lead > now || !subscribed(c, s) || (s.skip && complete(c, s))) continue;
     const first = c.steps[0];
     out.add(name + " · " + c.jobs.join("＋") + " " + target(c).name +

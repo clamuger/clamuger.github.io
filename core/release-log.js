@@ -2,6 +2,7 @@ import { current } from "./update.js";
 
 // Keep newest releases first. Entries before versioning use dates only.
 const entries = [
+  { version: "1.2.3", date: "2026-12-31", changes: ["高難＋預報可按伺服器與星球設定建設進度，隱藏未開放任務並暫停相關提醒。"] },
   { version: "1.2.2", date: "2026-12-31", changes: ["高難＋預報移除職業表格，保留時間軸、任務庫與職業篩選。"] },
   { version: "1.2.1", date: "2026-12-31", changes: ["宇宙探索只預報高難＋，列出首關接取時段、前置金牌門檻和各評價票據。"] },
   { version: "1.2.0", date: "2026-12-29", changes: ["新增時尚品鑑，可依衣櫃收藏搭配 80 分與 100 分方案，查看歷週裝備與染色。"] },

@@ -2,6 +2,7 @@ import React, { useEffect, useState, useMemo } from "react";
 import { createStore } from "../core/store.js";
 import {
   planets,
+  progress, progressKey, unlocked,
   jobs,
   isPlus,
   target,
@@ -19,6 +20,7 @@ import "./cosmic.css";
 const initial = () => ({
   p: 1,
   world: "陸行鳥",
+  progress: {},
   hours: 3,
   mode: "時間軸",
   jobs: ["烹調"],
@@ -51,9 +53,11 @@ const store = createStore({
       reminders: v.reminders, sound: v.sound, volume: v.volume, desktop: v.desktop,
     }),
     (v) => v.mode === "職業表格" ? { ...v, mode: "時間軸" } : v,
+    (v) => ({ ...v, progress: {} }),
   ],
   validate: (v) =>
     v &&
+    v.progress && Object.values(v.progress).every(Number.isInteger) &&
     [0, 1].includes(v.p) &&
     [1, 3, 6, 12, 24].includes(v.hours) &&
     Object.entries(initial()).every(([k, x]) =>
@@ -113,11 +117,39 @@ function Select({ label, items, value, set }) {
     </label>
   );
 }
+function Progress({ s, save, hidden }) {
+  const [world, W] = useState(s.world);
+  const options = s.p
+    ? [[12, "能量積蓄設施施工中或更早"], [13, "超級光能站竣工・冷卻作戰未完成"], [14, "冷卻熔融玻璃大作戰完成後"]]
+    : [[0, "穿行威隧道竣工前"], [8, "穿行威隧道竣工後"], [13, "月面深處升降機竣工後"]];
+  return (
+    <details className="cx-panel">
+      <summary>伺服器進度 · {s.world} · {options.find(([n]) => n === progress(s))?.[1]} · 隱藏 {hidden} 組</summary>
+      <div className="cx-row">
+        <label>
+          伺服器 <input size="9" value={world} maxLength={24} onChange={(e) => W(e.target.value)} />
+        </label>
+        <button
+          disabled={!world.trim() || world.trim() === s.world}
+          onClick={() => save({ world: world.trim() })}
+        >
+          切換伺服器
+        </button>
+        <label>建設進度{" "}
+          <select aria-label="建設進度" value={progress(s)}
+            onChange={e => save({ progress: { ...s.progress, [progressKey(s)]: +e.target.value } })}>
+            {options.map(([n, name]) => <option key={n} value={n}>{name}</option>)}
+          </select>
+        </label>
+      </div>
+      <small>請手動選擇目前工程，這台裝置會依伺服器與星球記住設定。未開放的高難＋不顯示也不提醒，原訂閱保留。隱藏數含所有職業。</small>
+    </details>
+  );
+}
 function Events({ s, save, now, log }) {
   const types = planets[s.p].events;
   const [type, setType] = useState(types[0]),
-    [date, D] = useState(""),
-    [world, W] = useState(s.world);
+    [date, D] = useState("");
   function add(at) {
     const entry = {
       p: s.p,
@@ -138,17 +170,6 @@ function Events({ s, save, now, log }) {
       <summary>
         緊急天氣修正 · {s.world}
       </summary>
-      <div className="cx-row">
-        <label>
-          伺服器 <input size="9" value={world} maxLength={24} onChange={(e) => W(e.target.value)} />
-        </label>
-        <button
-          disabled={!world.trim() || world.trim() === s.world}
-          onClick={() => save({ world: world.trim() })}
-        >
-          切換伺服器
-        </button>
-      </div>
       <p>依遊戲公告登錄開場時間，扣除受影響的 20 分鐘天氣限定時段。僅儲存在此裝置。</p>
       <div className="cx-row">
         <select
@@ -569,6 +590,7 @@ export default function Cosmic({ active, settings, nav }) {
     </div>
   );
   if (!active || !s) return toast || null;
+  const available = data && unlocked(data, s);
   if (settings)
     return (
       <section className="cosmic cx-settings">
@@ -580,7 +602,7 @@ export default function Cosmic({ active, settings, nav }) {
         </div>
         <p>{s.reminders ? "變更會自動儲存。" : "已暫停所有提醒，設定與訂閱仍會保留。"}</p>
         <Sound s={s} save={save} message={M} />
-        <Alerts data={data} s={s} save={save} message={M} />
+        <Alerts data={available} s={s} save={save} message={M} />
       </section>
     );
   const p = planets[s.p],
@@ -621,7 +643,9 @@ export default function Cosmic({ active, settings, nav }) {
       </div>
       {data ? (
         <>
-          <Missions {...{ s, save, now, alerts, data }} />
+          <Progress key={s.world} s={s} save={save}
+            hidden={data.filter(c => c.p === s.p).length - available.length} />
+          <Missions {...{ s, save, now, alerts }} data={available} />
           <Events key={s.p + "-" + s.world} {...{ s, save, now, log: alerts }} />
         </>
       ) : err ? (

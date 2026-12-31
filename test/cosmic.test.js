@@ -76,3 +76,12 @@ test("only EX+ targets trigger alerts, at the prerequisite opening", () => {
     ["行星法恩娜 · 採礦＋刻木 【高難+】目標（先接「第一階段」）"]);
   assert.deepEqual(notices(chains, { ...meta, done: [11] }, at - 1, at), []);
 });
+test("server progress gates reminders even when a prerequisite is open", () => {
+  const at = 24 * bell - 60000;
+  const chain = { ...timed, minLog: 14 };
+  const run = (world, level) => notices([chain],
+    { ...meta, world, progress: { "1:甲": level, "0:乙": 13 } }, at - 1, at);
+  assert.equal(run("甲", 13).length, 0);
+  assert.equal(run("甲", 14).length, 1);
+  assert.equal(run("乙", 14).length, 0);
+});
