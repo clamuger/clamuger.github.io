@@ -3,7 +3,7 @@ import { jobs } from "./cosmic.js";
 import { bonusPercent, defaultProfile, loadResearchStages, researchRows, researchState, researchTypes } from "./cosmicResearch.js";
 
 export const researchDefaults = () => ({
-  job: "烹調", rank: "A級全部", rating: 5, sort: "priority", scope: "route",
+  job: "烹調", rank: "A級全部", rating: 5, sort: "sum", scope: "route",
   skipHard: true, liveOnly: false, usefulOnly: true, profiles: {},
 });
 
@@ -14,6 +14,7 @@ export default function CosmicResearch({ s, save, data, now, alerts }) {
   const [error, setError] = useState("");
   const [retry, setRetry] = useState(0);
   const pref = {...researchDefaults(), ...s.research};
+  if (pref.sort === "priority") pref.sort = "sum";
   const {job, skipHard, rating, sort, scope, liveOnly, usefulOnly, profiles} = pref;
   const rank = skipHard && pref.rank.startsWith("高難") ? "A級全部" : pref.rank;
   const key = s.world + ":" + job;
@@ -109,9 +110,8 @@ export default function CosmicResearch({ s, save, data, now, alerts }) {
             <option value="route">含金牌前置</option><option value="single">只計本關</option>
           </select></label>
           <label>排序 <select aria-label="排序" value={sort} onChange={e=>update({sort:e.target.value})}>
-            <option value="priority">缺口加權（V 至 I）</option>
-            <option value="rate">每分鐘加權收益</option>
             <option value="sum">有效點數合計</option>
+            <option value="rate">每分鐘預期點數</option>
             {[4,3,2,1,0].map(i=><option key={i} value={i}>研究 {researchTypes[i]} ↓</option>)}
           </select></label>
           <label><input type="checkbox" checked={skipHard} onChange={()=>update({skipHard:!skipHard, rank:rank.startsWith("高難")?"A級全部":rank})}/>略過高難及高難＋（含前置）</label>
@@ -119,7 +119,7 @@ export default function CosmicResearch({ s, save, data, now, alerts }) {
           <label><input type="checkbox" checked={usefulOnly} disabled={!state} onChange={()=>update({usefulOnly:!usefulOnly})}/>只看能補缺口的任務</label>
         </div>
         <small>A 級須已在角色解鎖；普通任務是隨機候選，連續任務需前置金牌。時間、天氣與工程限制依既有預報篩選。金／銀／銅為基礎獎勵 ×5／×4／×1，研究加成僅計入研究點數，依每關各類點數向下取整估算。IL720 升 IL725 依玩家回報沿用初級加成。</small>
-        <small>表內以「可補缺口」排序，V ×5、IV ×4、III ×3、II ×2、I ×1。成功率及耗時可自填；每分鐘按所選範圍的加權期望收益估算，未填耗時排最後，未填成功率按 100% 試算。不代表實際成功率。</small>
+        <small>有效點數合計為 I～V 可補足下一階段缺口的點數總和。未設定工具時直接加總原始點數。每分鐘預期點數＝合計 × 成功率 ÷ 耗時。成功率未填按 100% 估算，耗時未填則不估算。</small>
       </div>
       <div className="cx-row"><b>{job} · {rows.length} 項任務</b><small>研究欄：{state?"可取得／可補缺口（原始值在提示）":"原始獎勵"} · {scope==="route"?"含前置金牌":"單關"}</small></div>
       {!rows.length ? <p>目前無符合條件的任務。可關閉缺口或時段篩選、調整任務等級；若點數已足夠請先升級工具。</p> :
@@ -127,7 +127,7 @@ export default function CosmicResearch({ s, save, data, now, alerts }) {
           <table className="cx-research-table">
             <thead><tr><th scope="col">任務／前置</th><th scope="col">開放條件</th>
               {researchTypes.map((t,i)=><th key={t} scope="col" className={state?.gap[i]?"cx-accent":""}><button aria-label={"按研究 "+t+" 排序"} onClick={()=>update({sort:String(i)})}>{t}{sort===String(i)?" ↓":""}</button></th>)}
-              <th scope="col">加權收益</th><th scope="col">耗時（分）</th><th scope="col">成功率 %</th><th scope="col">收益／分</th>
+              <th scope="col">有效點數合計</th><th scope="col">耗時（分）</th><th scope="col">成功率 %</th><th scope="col">預期點數／分</th>
             </tr></thead>
             <tbody>{rows.map(r=><tr key={r.m.id}>
               <td><b>{r.m.rank} · {r.m.name.replace(/^【高難\+?】/,"")}</b>
@@ -137,7 +137,7 @@ export default function CosmicResearch({ s, save, data, now, alerts }) {
               <td>{r.c.type==="一般"?"一般／隨機":r.c.label}<small className={r.live?"cx-accent":""}>{r.c.type==="一般"?"依遊戲清單":r.live?"開放中":r.window?"下次 "+time(r.window.start):"24 小時內未預報"}</small></td>
               {r.raw.map((v,i)=><td key={i} className={r.useful[i]&&state?"cx-accent":""} title={"原始 "+v+(state?"；可取得 "+r.earned[i]+"；可補缺口 "+r.useful[i]:"")}>
                 {state && v ? <>{r.earned[i]} <small>{r.useful[i]} 有效</small>{r.earned[i]!==v&&<small>原 {v}</small>}</>:v||"—"}</td>)}
-              <td>{Math.round(r.score*10)/10}</td>
+              <td>{r.total}</td>
               <td><input type="number" aria-label={r.m.name+" 耗時（分）"} min="0.1" max="180" step="0.1" placeholder="—" value={profile.estimates[scope+":"+r.m.id]?.minutes ?? ""} onChange={e=>estimate(r.m.id,"minutes",numeric(e.target.value,0,180))}/></td>
               <td><input type="number" aria-label={r.m.name+" 成功率"} min="0" max="100" step="1" placeholder="100" value={profile.estimates[scope+":"+r.m.id]?.chance ?? ""} onChange={e=>estimate(r.m.id,"chance",numeric(e.target.value,0,100))}/></td>
               <td>{r.rate==null?"—":r.rate.toFixed(1)}</td>

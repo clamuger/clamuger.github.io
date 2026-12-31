@@ -85,14 +85,12 @@ export function researchRows(chains, s, options) {
       const measured = estimates[scope + ":" + m.id] ?? {};
       const minutes = +measured.minutes || 0;
       const chance = measured.chance === "" || measured.chance == null ? 1 : Math.max(0, Math.min(1, +measured.chance / 100));
-      const weight = useful.reduce((sum, v, j) => sum + v * (j + 1), 0);
-      const score = weight * chance;
-      if (usefulOnly && !weight) continue;
-      out.push({c, m, prefix, amounts, route, raw, earned, useful, score, minutes, chance, live, window,
-        rate: minutes > 0 ? score / minutes : null, goldOnly});
+      const total = useful.reduce((sum, v) => sum + v, 0);
+      if (usefulOnly && !total) continue;
+      out.push({c, m, prefix, amounts, route, raw, earned, useful, total, minutes, chance, live, window,
+        rate: minutes > 0 ? total * chance / minutes : null, goldOnly});
     }
   }
-  const value = r => sort === "rate" ? r.rate ?? -1 : sort === "sum" ? r.useful.reduce((a,b) => a+b,0) :
-    sort === "priority" ? r.score : r.useful[Number(sort)] ?? 0;
-  return out.sort((a,b) => value(b)-value(a) || b.score-a.score || Number(b.live)-Number(a.live) || a.m.id-b.m.id);
+  const value = r => sort === "rate" ? r.rate ?? -1 : r.useful[Number(sort)] ?? r.total;
+  return out.sort((a,b) => value(b)-value(a) || b.total-a.total || Number(b.live)-Number(a.live) || a.m.id-b.m.id);
 }

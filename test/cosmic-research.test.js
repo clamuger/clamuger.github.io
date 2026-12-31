@@ -22,7 +22,7 @@ const s={p:1,world:"測試",progress:{"1:測試":12}};
 const a={id:1,rank:"A",name:"first",minLog:0,silver:100,gold:200,amounts:[0,2,3,0,0,0,4,5]};
 const b={id:2,rank:"高難+",name:"last",minLog:14,silver:100,gold:200,amounts:[20,2,3,0,0,0,40,50]};
 const chain={p:1,id:1,minLog:14,jobs:["烹調"],type:"一般",label:"一般",steps:[a,b]};
-const options={job:"烹調",rank:"A級全部",rating:5,state:null,estimates:{},now:Date.now(),alerts:[],liveOnly:false,usefulOnly:false,scope:"route",sort:"priority"};
+const options={job:"烹調",rank:"A級全部",rating:5,state:null,estimates:{},now:Date.now(),alerts:[],liveOnly:false,usefulOnly:false,scope:"route",sort:"sum"};
 test("research view preserves unlocked prefix even when later EX+ is construction locked",()=>{
   assert.deepEqual(researchRows([chain],s,options).map(r=>r.m.id),[1]);
   const rows=researchRows([chain],{...s,progress:{"1:測試":14}},options);
@@ -35,7 +35,8 @@ test("grade, chain scope, cap, gap, failure probability and timing are independe
   const rows=researchRows([chain],{...s,progress:{"1:測試":14}},opts);
   assert.deepEqual(rows[0].raw,[0,0,0,180,225]);
   assert.deepEqual(rows[0].useful,[0,0,0,50,5]);
-  assert.equal(rows[0].rate,56.25);
+  assert.equal(rows[0].total,55);
+  assert.equal(rows[0].rate,13.75);
   assert.deepEqual(researchRows([chain],s,{...opts,scope:"single"})[0].raw,[0,0,0,16,20]);
 });
 test("skip hard retains regular prefixes and excludes all dependent stages",()=>{
@@ -63,4 +64,14 @@ test("plan bonuses are independent, per mission, before caps and never on credit
   assert.equal(row.useful[4],50);
   assert.equal(row.route[1],20);
   assert.equal(get({...state,space:[0,0,0,0,3]}).earned[4],3);
+});
+
+test("research I and V count equally, even with legacy sorting",()=>{
+  const chains = [[6,0],[0,5]].map(([low,high],i)=>({...chain,minLog:0,id:i+1,
+    steps:[{...a,id:i+1,amounts:[0,0,0,low,0,0,0,high]}]}));
+  for(const sort of ["sum","priority"]) {
+    const rows=researchRows(chains,s,{...options,sort,estimates:{"route:1":{chance:10}}});
+    assert.deepEqual(rows.map(r=>r.total),[30,25]);
+  }
+  assert.equal(researchRows(chains,s,{...options,sort:"4"})[0].total,25);
 });
