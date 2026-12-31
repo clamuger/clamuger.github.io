@@ -23,8 +23,14 @@ try {
   await skip.uncheck();
   assert.equal(await page.locator(".cx-research-table tbody tr").count(),17);
   await stage.selectOption("8");
+  await page.getByLabel("初級完成數").selectOption("1");
+  await page.getByText("目前套用初級 +50%").waitFor();
+  await page.getByLabel("職業",{exact:true}).selectOption("刻木");
+  assert.equal(await page.getByLabel("初級完成數").inputValue(),"1");
+  await page.getByLabel("職業",{exact:true}).selectOption("烹調");
   assert.equal(await page.getByLabel("研究 V",{exact:true}).isDisabled(),true);
   await stage.selectOption("9");
+  await page.getByText("目前套用中級 +0%").waitFor();
   assert.equal(await page.getByLabel("研究 V",{exact:true}).isEnabled(),true);
   await page.getByLabel("研究 V",{exact:true}).fill("95");
   await page.getByLabel("研究 V",{exact:true}).blur();
@@ -38,6 +44,7 @@ try {
   await page.reload();
   await page.locator(".cx-research-table tbody tr").first().waitFor();
   assert.equal(await stage.inputValue(),"9");
+  assert.equal(await page.getByLabel("初級完成數").inputValue(),"1");
   assert.equal(await page.getByLabel("研究 V",{exact:true}).inputValue(),"95");
   await page.locator("summary").filter({hasText:"建設進度"}).click();
   await page.getByLabel("建設工程").selectOption({label:"冷卻熔融玻璃大作戰"}).catch(async()=>{

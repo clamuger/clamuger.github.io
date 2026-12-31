@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import {parseResearchStages, researchState, researchRows} from "../src/cosmicResearch.js";
+import {bonusPercent, parseResearchStages, researchState, researchRows} from "../src/cosmicResearch.js";
 const groups = [
   [[0,200,500,700,1000,1300,1700,2200,2800,3000,3450,3900,4300,4700], [500,800,1000,1500,2000,2500,3000,3000,3000,4200,4600,5000,5200,5500]],
   [[0,0,0,300,800,1200,1700,2300,2900,3000,3400,3800,4300,4700], [0,0,1000,1500,2000,2500,3000,3000,3000,3800,4500,5000,5200,5500]],
@@ -46,4 +46,21 @@ test("skip hard retains regular prefixes and excludes all dependent stages",()=>
       assert.deepEqual(rows.map(r=>r.m.id),[1]);
     }
   }
+});
+
+test("plan bonuses are independent, per mission, before caps and never on credits",()=>{
+  assert.deepEqual([0,1,2,3,4,5,11].map(bonusPercent),[0,50,50,100,100,150,150]);
+  const at = stage => researchState(stages,{stage,points:[]},[1,3]);
+  assert.equal(at(8).bonus,50);
+  assert.equal(at(9).bonus,100);
+  const steps=[a,{...a,id:3}];
+  const get = state => researchRows([{...chain,steps}],s,{...options,state}).find(r=>r.m.id===3);
+  assert.equal(get(at(8)).earned[4],0);
+  assert.equal(get(at(9)).earned[4],100);
+  const state=researchState(stages,{stage:9,points:[3000,3000,3000,2000,50]},[3,1]);
+  const row=get(state);
+  assert.equal(row.earned[4],74);
+  assert.equal(row.useful[4],50);
+  assert.equal(row.route[1],20);
+  assert.equal(get({...state,space:[0,0,0,0,3]}).earned[4],3);
 });

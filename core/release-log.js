@@ -2,6 +2,7 @@ import { current } from "./update.js";
 
 // Keep newest releases first. Entries before versioning use dates only.
 const entries = [
+  { version: "1.2.11", date: "2026-12-31", changes: ["宇宙工具升級可填初級與中級完成數，依工具階段自動估算研究加成與每分鐘收益。"] },
   { version: "1.2.10", date: "2026-12-31", changes: ["宇宙工具升級預設略過高難、高難＋及需要高難前置的任務，可取消勾選。"] },
   { version: "1.2.8", date: "2026-12-31", changes: ["宇宙探索新增工具升級模式，可依職業、工具階段、研究缺口及建設進度篩選並排序 A 級任務，支援自填耗時與成功率。"] },
   { version: "1.2.3", date: "2026-12-31", changes: ["高難＋預報可按伺服器與星球設定建設進度，隱藏未開放任務並暫停相關提醒。"] },

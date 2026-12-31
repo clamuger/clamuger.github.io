@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useState } from "react";
 import { jobs } from "./cosmic.js";
-import { defaultProfile, loadResearchStages, researchRows, researchState, researchTypes } from "./cosmicResearch.js";
+import { bonusPercent, defaultProfile, loadResearchStages, researchRows, researchState, researchTypes } from "./cosmicResearch.js";
 
 export const researchDefaults = () => ({
   job: "烹調", rank: "A級全部", rating: 5, sort: "priority", scope: "route",
@@ -26,7 +26,16 @@ export default function CosmicResearch({ s, save, data, now, alerts }) {
     loadResearchStages().then(v => active && setStages(v)).catch(e => active && setError(e.message));
     return () => { active = false; };
   }, [retry]);
-  const state = stages && researchState(stages, profile);
+  const counts = pref.completed?.[s.world] ?? [0, 0];
+  const tiers = ["初級", "中級"];
+  function setCount(i, n) {
+    const next = [...counts];
+    next[i] = n;
+    // Every intermediate tool has also finished the novice plan.
+    if (next[1] > next[0]) next[1-i] = n;
+    update({completed: {...pref.completed, [s.world]: next}});
+  }
+  const state = stages && researchState(stages, profile, counts);
   const rows = useMemo(() => researchRows(data, s, {job, rank, rating, sort, scope, liveOnly, skipHard,
     usefulOnly: usefulOnly && !!state, state, estimates: profile.estimates, now, alerts}),
     [data, s, stages, Math.floor(now / 1000)]);
@@ -58,6 +67,15 @@ export default function CosmicResearch({ s, save, data, now, alerts }) {
           {state?.next && <b className="cx-accent">下一階段：{state.next.name}</b>}
           {state && !state.next && <b className="cx-accent">已達繁中服此版本最終階段</b>}
         </div>
+        <div className="cx-row">
+          {tiers.map((name,i) => <label key={name}>{name}完成數{" "}
+            <select aria-label={name+"完成數"} value={counts[i]} onChange={e=>setCount(i,+e.target.value)}>
+              {Array.from({length:jobs.length+1},(_,n)=><option key={n} value={n}>{n} 把（+{bonusPercent(n)}%）</option>)}
+            </select>
+          </label>)}
+          {state && <b className="cx-accent" role="status">目前套用{tiers[state.tier]} +{state.bonus}%</b>}
+        </div>
+        <small>各職業共用。初級填達到 IL720 以上的工具總數，中級填達到 IL750 的總數。中級也計入初級，兩者會自動連動。</small>
         {error ? <p role="alert">階段資料載入失敗：{error} <button onClick={()=>setRetry(retry+1)}>重試</button></p> :
           !stages ? <small>正在校驗工具階段資料…</small> : !state ? <small>選擇目前已取得的工具階段，才能依該階段可取得的資料與缺口推薦任務。</small> :
           <>
@@ -100,7 +118,7 @@ export default function CosmicResearch({ s, save, data, now, alerts }) {
           <label><input type="checkbox" checked={liveOnly} onChange={()=>update({liveOnly:!liveOnly})}/>僅當前時段</label>
           <label><input type="checkbox" checked={usefulOnly} disabled={!state} onChange={()=>update({usefulOnly:!usefulOnly})}/>只看能補缺口的任務</label>
         </div>
-        <small>A 級須已在角色解鎖；普通任務是隨機候選，連續任務需前置金牌。時間、天氣與工程限制依既有預報篩選。金／銀／銅為基礎獎勵 ×5／×4／×1，不含其他工具研究加成。</small>
+        <small>A 級須已在角色解鎖；普通任務是隨機候選，連續任務需前置金牌。時間、天氣與工程限制依既有預報篩選。金／銀／銅為基礎獎勵 ×5／×4／×1，研究加成僅計入研究點數，依每關各類點數向下取整估算。IL720 升 IL725 依玩家回報沿用初級加成。</small>
         <small>表內以「可補缺口」排序，V ×5、IV ×4、III ×3、II ×2、I ×1。成功率及耗時可自填；每分鐘按所選範圍的加權期望收益估算，未填耗時排最後，未填成功率按 100% 試算。不代表實際成功率。</small>
       </div>
       <div className="cx-row"><b>{job} · {rows.length} 項任務</b><small>研究欄：{state?"可取得／可補缺口（原始值在提示）":"原始獎勵"} · {scope==="route"?"含前置金牌":"單關"}</small></div>

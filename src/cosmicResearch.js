@@ -36,12 +36,15 @@ export async function loadResearchStages() {
   try { localStorage.setItem(key, JSON.stringify(row)); } catch {}
   return stages;
 }
-export function researchState(stages, profile) {
+export const bonusPercent = n => n >= 5 ? 150 : n >= 3 ? 100 : n >= 1 ? 50 : 0;
+
+export function researchState(stages, profile, counts = [0, 0]) {
   const stage = stages[profile.stage];
   if (!stage) return null;
   const next = stages[profile.stage + 1];
   const points = stage.goal.map((g, i) => Math.max(g, Math.min(stage.cap[i], Number(profile.points[i]) || 0)));
-  return { stage, next, points,
+  const tier = profile.stage <= 8 ? 0 : 1;
+  return { stage, next, points, tier, bonus: bonusPercent(counts[tier]),
     gap: points.map((p, i) => Math.max(0, (next?.goal[i] ?? p) - p)),
     space: points.map((p, i) => Math.max(0, stage.cap[i] - p)),
   };
@@ -69,7 +72,15 @@ export function researchRows(chains, s, options) {
       const amounts = m.amounts.map(v => v * rating);
       const route = amounts.map((v, j) => v + prefix.slice(0, -1).reduce((sum, p) => sum + p.amounts[j] * 5, 0));
       const raw = (scope === "single" ? amounts : route).slice(3, 8);
-      const earned = raw.map((v, j) => state ? Math.min(v, state.space[j]) : v);
+      // Estimate each mission separately before applying shared storage and goal caps.
+      const factor = 1 + (state?.bonus ?? 0) / 100;
+      const steps = scope === "single" ? [m] : prefix;
+      const earned = raw.map((v, j) => {
+        if (!state) return v;
+        const boosted = steps.reduce((sum, step) =>
+          sum + Math.floor(step.amounts[j + 3] * (step === m ? rating : 5) * factor), 0);
+        return Math.min(boosted, state.space[j]);
+      });
       const useful = earned.map((v, j) => state ? Math.min(v, state.gap[j]) : v);
       const measured = estimates[scope + ":" + m.id] ?? {};
       const minutes = +measured.minutes || 0;
