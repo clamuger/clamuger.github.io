@@ -85,7 +85,19 @@ try {
   await plusOnly();
   await page.setViewportSize({ width: 375, height: 800 });
   assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
-  await click("職業表格");
+  // Simulate reopening a v1.2.1 profile on the retired tab.
+  await page.evaluate(() => {
+    const key = "clamuger-cosmic";
+    const profile = JSON.parse(localStorage.getItem(key));
+    profile.version = 3;
+    profile.data.mode = "職業表格";
+    localStorage.setItem(key, JSON.stringify(profile));
+  });
+  await page.reload();
+  await cards.first().waitFor();
+  assert.equal(await page.getByRole("button", { name: "職業表格" }).count(), 0);
+  assert.equal(await page.getByRole("button", { name: "時間軸" }).getAttribute("aria-pressed"), "true");
+  await plusOnly();
   await click("工具箱首頁");
   await click("宇宙探索預報");
   await click("音效與提醒設定");

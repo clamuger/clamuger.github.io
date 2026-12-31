@@ -50,6 +50,7 @@ const store = createStore({
       watch: v.watch, roles: v.roles, lead: v.lead, skip: v.skip,
       reminders: v.reminders, sound: v.sound, volume: v.volume, desktop: v.desktop,
     }),
+    (v) => v.mode === "職業表格" ? { ...v, mode: "時間軸" } : v,
   ],
   validate: (v) =>
     v &&
@@ -377,55 +378,6 @@ function Mission({ row, s, save, now }) {
     </article>
   );
 }
-function JobTable({ rows, selected, render, now }) {
-  const [open, O] = useState("");
-  return (
-    <div className="cx-jobs">
-      <table>
-        <thead>
-          <tr>
-            <th>職業</th>
-            <th>開放中</th>
-            <th>下次時間限定</th>
-            <th>下次天氣限定</th>
-            <th>時段</th>
-          </tr>
-        </thead>
-        <tbody>
-          {selected.map((j) => {
-            const list = rows.filter((r) => r.c.jobs.includes(j));
-            function next(type) {
-              const r = list
-                .filter((x) => x.c.type === type && x.start > now)
-                .sort((a, b) => a.start - b.start)[0];
-              return r ? left(r.start - now) + " 後 · " + r.c.label : "—";
-            }
-            return (
-              <React.Fragment key={j}>
-                <tr>
-                  <td>
-                    <button aria-expanded={open === j} onClick={() => O(open === j ? "" : j)}>
-                      {j} {open === j ? "▴" : "▾"}
-                    </button>
-                  </td>
-                  <td>{list.filter((r) => r.start <= now).length}</td>
-                  <td>{next("時間")}</td>
-                  <td>{next("天氣")}</td>
-                  <td>{list.length}</td>
-                </tr>
-                {open === j && (
-                  <tr>
-                    <td colSpan={5}>{list.map(render)}</td>
-                  </tr>
-                )}
-              </React.Fragment>
-            );
-          })}
-        </tbody>
-      </table>
-    </div>
-  );
-}
 function Missions({ s, save, now, alerts, data }) {
   const [limit, L] = useState(45);
   const rows = useMemo(() => {
@@ -450,7 +402,7 @@ function Missions({ s, save, now, alerts, data }) {
   return (
     <>
       <div className="cx-row">
-        {["時間軸", "職業表格", "任務庫"].map((mode) => (
+        {["時間軸", "任務庫"].map((mode) => (
           <button
             key={mode}
             aria-pressed={s.mode === mode}
@@ -535,8 +487,6 @@ function Missions({ s, save, now, alerts, data }) {
       </details>
       {!rows.length ? (
         <p>目前無符合條件的任務。可重設篩選、延長預報或到任務庫查看高難＋。</p>
-      ) : s.mode === "職業表格" ? (
-        <JobTable selected={s.jobs} {...{ rows, render, now }} />
       ) : (
         <>
           {rows.slice(0, limit).map(render)}
