@@ -17,6 +17,7 @@ import {
 } from "./cosmic.js";
 import { projects, unlockLevel } from "./cosmicStages.js";
 import "./cosmic.css";
+import CosmicResearch, { researchDefaults } from "./CosmicResearch.jsx";
 
 const initial = () => ({
   p: 1,
@@ -40,6 +41,7 @@ const initial = () => ({
   sound: false,
   volume: 40,
   desktop: false,
+  research: researchDefaults(),
 });
 const store = createStore({
   key: "clamuger-cosmic",
@@ -55,6 +57,7 @@ const store = createStore({
     }),
     (v) => v.mode === "職業表格" ? { ...v, mode: "時間軸" } : v,
     (v) => ({ ...v, progress: {} }),
+    (v) => ({ ...v, research: researchDefaults() }),
   ],
   validate: (v) =>
     v &&
@@ -586,7 +589,6 @@ export default function Cosmic({ active, settings, nav }) {
     if (!enabled || data) return;
     E("");
     loadCatalog()
-      .then(plusChains)
       .then(setData)
       .catch((e) => E(e.message));
   }, [enabled, retry]);
@@ -618,7 +620,8 @@ export default function Cosmic({ active, settings, nav }) {
     </div>
   );
   if (!active || !s) return toast || null;
-  const available = data && unlocked(data, s);
+  const plus = data && plusChains(data);
+  const available = plus && unlocked(plus, s);
   if (settings)
     return (
       <section className="cosmic cx-settings">
@@ -630,7 +633,7 @@ export default function Cosmic({ active, settings, nav }) {
         </div>
         <p>{s.reminders ? "變更會自動儲存。" : "已暫停所有提醒，設定與訂閱仍會保留。"}</p>
         <Progress key={s.p} s={s} save={save}
-          hidden={data && data.filter(c => c.p === s.p).length - available.length} />
+          hidden={plus && plus.filter(c => c.p === s.p).length - available.length} />
         <Sound s={s} save={save} message={M} />
         <Alerts data={available} s={s} save={save} message={M} />
       </section>
@@ -642,7 +645,7 @@ export default function Cosmic({ active, settings, nav }) {
     <section className="cosmic">
       {toast}
       <div className="cx-row">
-        <h1>高難＋預報</h1>
+        <h1>{s.mode === "宇宙工具升級" ? "宇宙工具升級" : "高難＋預報"}</h1>
         <span>
           艾 {et(now)}　本 {time(now).slice(0, 5)}
         </span>
@@ -671,9 +674,16 @@ export default function Cosmic({ active, settings, nav }) {
           </button>
         </div>
       </div>
+      <div className="cx-row">
+        <button aria-pressed={s.mode !== "宇宙工具升級"} onClick={() => save({mode:"時間軸", type:""})}>高難＋預報</button>
+        <button aria-pressed={s.mode === "宇宙工具升級"} onClick={() => save({mode:"宇宙工具升級"})}>宇宙工具升級</button>
+      </div>
       {data ? (
         <>
-          <Missions {...{ s, save, now, alerts }} data={available} />
+          {s.mode === "宇宙工具升級" ? <>
+            <Progress key={s.p} s={s} save={save} />
+            <CosmicResearch {...{s, save, data, now, alerts}} />
+          </> : <Missions {...{ s, save, now, alerts }} data={available} />}
           <Events key={s.p + "-" + s.world} {...{ s, save, now, log: alerts }} />
         </>
       ) : err ? (
@@ -686,3 +696,4 @@ export default function Cosmic({ active, settings, nav }) {
     </section>
   );
 }
+

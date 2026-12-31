@@ -1,0 +1,40 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import {parseResearchStages, researchState, researchRows} from "../src/cosmicResearch.js";
+const groups = [
+  [[0,200,500,700,1000,1300,1700,2200,2800,3000,3450,3900,4300,4700], [500,800,1000,1500,2000,2500,3000,3000,3000,4200,4600,5000,5200,5500]],
+  [[0,0,0,300,800,1200,1700,2300,2900,3000,3400,3800,4300,4700], [0,0,1000,1500,2000,2500,3000,3000,3000,3800,4500,5000,5200,5500]],
+  [[0,0,0,0,0,500,1100,1700,2300,3000,3250,3650,4150,4700], [0,0,0,0,1500,2000,2500,2500,3000,3800,4300,5000,5200,5500]],
+  [[0,0,0,0,0,0,0,700,1500,2000,2250,2650,3200,4000], [0,0,0,0,0,0,1000,1500,2000,3000,3800,4600,5000,5200]],
+  [[0,0,0,0,0,0,0,0,0,0,100,400,900,1500], [0,0,0,0,0,0,0,0,0,800,1500,2000,2500,3000]]
+];
+const stages = parseResearchStages([1,...groups.flat(2)].map(String));
+test("stage gates are based on actual storage caps, not mission rank",()=>{
+  const early=researchState(stages,{stage:8,points:[]});
+  assert.equal(early.space[4],0);
+  const late=researchState(stages,{stage:9,points:[3400,3400,3200,2500,0]});
+  assert.equal(late.space[4],800);
+  assert.equal(late.gap[4],100);
+  assert.deepEqual(researchState(stages,{stage:13,points:[]}).gap,[0,0,0,0,0]);
+  assert.equal(researchState(stages,{stage:-1,points:[]}),null);
+});
+const s={p:1,world:"測試",progress:{"1:測試":12}};
+const a={id:1,rank:"A",name:"first",minLog:0,silver:100,gold:200,amounts:[0,2,3,0,0,0,4,5]};
+const b={id:2,rank:"高難+",name:"last",minLog:14,silver:100,gold:200,amounts:[20,2,3,0,0,0,40,50]};
+const chain={p:1,id:1,minLog:14,jobs:["烹調"],type:"一般",label:"一般",steps:[a,b]};
+const options={job:"烹調",rank:"A級全部",rating:5,state:null,estimates:{},now:Date.now(),alerts:[],liveOnly:false,usefulOnly:false,scope:"route",sort:"priority"};
+test("research view preserves unlocked prefix even when later EX+ is construction locked",()=>{
+  assert.deepEqual(researchRows([chain],s,options).map(r=>r.m.id),[1]);
+  const rows=researchRows([chain],{...s,progress:{"1:測試":14}},options);
+  assert.equal(rows[0].m.id,2);
+  assert.deepEqual(rows[0].raw,[0,0,0,220,275]);
+});
+test("grade, chain scope, cap, gap, failure probability and timing are independent",()=>{
+  const state=researchState(stages,{stage:9,points:[3450,3400,3250,2200,95]});
+  const opts={...options,rating:4,state,estimates:{"route:2":{minutes:2,chance:50}},sort:"rate"};
+  const rows=researchRows([chain],{...s,progress:{"1:測試":14}},opts);
+  assert.deepEqual(rows[0].raw,[0,0,0,180,225]);
+  assert.deepEqual(rows[0].useful,[0,0,0,50,5]);
+  assert.equal(rows[0].rate,56.25);
+  assert.deepEqual(researchRows([chain],s,{...opts,scope:"single"})[0].raw,[0,0,0,16,20]);
+});

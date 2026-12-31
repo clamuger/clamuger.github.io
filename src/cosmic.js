@@ -91,6 +91,8 @@ export function catalog({
       name: row[1].replace(/^\uE0BE\s*/, ""),
       rank: row[6] === "True" ? "緊急" : ranks[row[7]],
       gold: +row[11],
+      silver: +row[10],
+      minLog: requiredLog[row[15]] ?? 0,
       amounts,
     };
     let chain = byId.get(+row[17]);
@@ -133,10 +135,10 @@ export function catalog({
   return chains;
 }
 export async function loadCatalog() {
-  const key = "cosmic-catalog-v3-" + version;
+  const key = "cosmic-catalog-v4-" + version;
   try {
     const data = JSON.parse(localStorage.getItem(key));
-    if (data?.length === 874 && data.every((c) => c.steps?.length && c.total?.length === 8))
+    if (data?.length === 874 && data.every((c) => c.steps?.length && c.total?.length === 8 && c.steps.every(m => Number.isInteger(m.minLog))))
       return data;
   } catch {}
   const tables = {};
@@ -207,3 +209,4 @@ export function notices(chains, s, last, now) {
   }
   return [...out];
 }
+
