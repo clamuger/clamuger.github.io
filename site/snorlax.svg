@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64">
+  <title>卡比獸</title>
+  <path fill="#146078" stroke="#b9f5e9" stroke-width="2.4" d="M6 26Q3 13 6 5Q8 1 21 12Q32 9 43 12Q56 1 58 5Q61 13 58 26C70 52 54 60 32 60S-6 52 6 26Z"/>
+  <path fill="#fff1ca" d="M32 29C18 12 7 30 7 42C7 52 18 56 32 56S57 52 57 42C57 30 46 12 32 29Z"/>
+  <g fill="#ff9b91">
+    <ellipse cx="15" cy="43" rx="5" ry="3"/>
+    <ellipse cx="49" cy="43" rx="5" ry="3"/>
+  </g>
+  <path fill="white" stroke="#182637" stroke-width="1.6" stroke-linejoin="round" d="M21 45L23 39L27 46M37 46L41 39L43 45"/>
+  <path fill="none" stroke="#182637" stroke-width="3.6" stroke-linecap="round" d="M15 35Q20 37 25 35M39 35Q44 37 49 35M20 45Q32 49 44 45"/>
+</svg>

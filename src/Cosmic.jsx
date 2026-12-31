@@ -15,6 +15,7 @@ import {
   subscribed,
   notices,
 } from "./cosmic.js";
+import { projects, unlockLevel } from "./cosmicStages.js";
 import "./cosmic.css";
 
 const initial = () => ({
@@ -118,31 +119,38 @@ function Select({ label, items, value, set }) {
   );
 }
 function Progress({ s, save, hidden }) {
-  const [world, W] = useState(s.world);
-  const options = s.p
-    ? [[12, "能量積蓄設施施工中或更早"], [13, "超級光能站竣工・冷卻作戰未完成"], [14, "冷卻熔融玻璃大作戰完成後"]]
-    : [[0, "穿行威隧道竣工前"], [8, "穿行威隧道竣工後"], [13, "月面深處升降機竣工後"]];
+  const list = projects[s.p];
+  const key = progressKey(s);
+  const id = s.stages?.[key];
+  const project = list.find(p => p.stages.some(stage => stage.id === id));
+  const stage = project?.stages.find(item => item.id === id);
+  const previous = s.p
+    ? { 12: "超級光能站竣工前", 13: "超級光能站已竣工", 14: "冷卻熔融玻璃大作戰已完成" }
+    : { 0: "穿行威隧道竣工前", 8: "穿行威隧道已竣工", 13: "月底升降梯已竣工" };
+  function choose(id) {
+    save({
+      stages: { ...s.stages, [key]: id },
+      progress: { ...s.progress, [key]: unlockLevel(id) },
+    });
+  }
   return (
-    <details className="cx-panel">
-      <summary>伺服器進度 · {s.world} · {options.find(([n]) => n === progress(s))?.[1]} · 隱藏 {hidden} 組</summary>
+    <details className="cx-panel cx-progress">
+      <summary>建設進度 · {stage ? project.name + " · " + stage.status : "尚未指定工程"} · 隱藏 {hidden} 組</summary>
       <div className="cx-row">
-        <label>
-          伺服器 <input size="9" value={world} maxLength={24} onChange={(e) => W(e.target.value)} />
-        </label>
-        <button
-          disabled={!world.trim() || world.trim() === s.world}
-          onClick={() => save({ world: world.trim() })}
-        >
-          切換伺服器
-        </button>
-        <label>建設進度{" "}
-          <select aria-label="建設進度" value={progress(s)}
-            onChange={e => save({ progress: { ...s.progress, [progressKey(s)]: +e.target.value } })}>
-            {options.map(([n, name]) => <option key={n} value={n}>{name}</option>)}
+        <label>工程或設施{" "}
+          <select value={project?.stages[0].id ?? ""} onChange={e => choose(+e.target.value)}>
+            {!project && <option value="" disabled>依遊戲畫面選擇</option>}
+            {list.map(({ name, stages }) => <option key={stages[0].id} value={stages[0].id}>{name}</option>)}
           </select>
         </label>
+        {project && <label>狀態{" "}
+          <select value={id} onChange={e => choose(+e.target.value)}>
+            {project.stages.map(item => <option key={item.id} value={item.id}>{item.status}</option>)}
+          </select>
+        </label>}
       </div>
-      <small>請手動選擇目前工程，這台裝置會依伺服器與星球記住設定。未開放的高難＋不顯示也不提醒，原訂閱保留。隱藏數含所有職業。</small>
+      <small>{!stage && "目前套用「" + previous[progress(s)] + "」的解鎖條件。"}
+        依星球手動設定，僅儲存在此裝置。未解鎖的高難＋不顯示也不提醒，訂閱會保留。隱藏數含所有職業。</small>
     </details>
   );
 }
@@ -168,7 +176,7 @@ function Events({ s, save, now, log }) {
   return (
     <details className="cx-panel">
       <summary>
-        緊急天氣修正 · {s.world}
+        緊急天氣修正
       </summary>
       <p>依遊戲公告登錄開場時間，扣除受影響的 20 分鐘天氣限定時段。僅儲存在此裝置。</p>
       <div className="cx-row">
@@ -233,26 +241,44 @@ function Sound({ s, save, message }) {
     </div>
   );
 }
-function Switch({ s, save }) {
+function Toggle({ label, ariaLabel = label, checked, onClick }) {
   return (
-    <button
-      className="cx-switch"
-      aria-label="提醒總開關"
-      role="switch"
-      aria-checked={s.reminders}
-      onClick={() => save({ reminders: !s.reminders })}
-    >
+    <button className="cx-switch" aria-label={ariaLabel} role="switch"
+      aria-checked={checked} onClick={onClick}>
       <span aria-hidden="true" />
-      提醒 {s.reminders ? "ON" : "OFF"}
+      {label} {checked ? "ON" : "OFF"}
     </button>
   );
 }
+function Switch({ s, save }) {
+  return <Toggle label="提醒" ariaLabel="提醒總開關" checked={s.reminders}
+    onClick={() => save({ reminders: !s.reminders })} />;
+}
 function Alerts({ s, save, message, data }) {
+  const [testing, setTesting] = useState(false);
+  const enabled = s.desktop && window.Notification?.permission === "granted";
+  useEffect(() => {
+    if (!testing || !enabled) return;
+    const timer = setTimeout(() => {
+      try {
+        new Notification("宇宙探索預報", { body: "桌面通知測試成功" });
+      } catch {
+        message("無法顯示桌面通知，請檢查瀏覽器與系統設定");
+      }
+      setTesting(false);
+    }, 5000);
+    return () => clearTimeout(timer);
+  }, [testing, enabled, message]);
   async function desktop() {
-    if (s.desktop) return save({ desktop: false });
-    if (!window.Notification || (await Notification.requestPermission()) !== "granted")
-      return message("請先允許此網站發送通知");
-    save({ desktop: true });
+    if (enabled) {
+      setTesting(false);
+      return save({ desktop: false });
+    }
+    if (!window.Notification) return message("此瀏覽器不支援桌面通知");
+    try {
+      if (await Notification.requestPermission() === "granted") return save({ desktop: true });
+    } catch {}
+    message("請在瀏覽器的網站設定中允許通知");
   }
   return (
     <div className="cx-panel">
@@ -276,10 +302,12 @@ function Alerts({ s, save, message, data }) {
           <input type="checkbox" checked={s.skip} onChange={() => save({ skip: !s.skip })} />
           略過已勾選完成的高難＋
         </label>
-        <button aria-pressed={s.desktop} onClick={desktop}>
-          桌面通知{s.desktop ? "已開啟" : "已關閉"}
-        </button>
+        <Toggle label="桌面通知" checked={enabled} onClick={desktop} />
+        {enabled && <button onClick={() => setTesting(!testing)}>
+          {testing ? "取消測試" : "5 秒後測試通知"}
+        </button>}
       </div>
+      <small>系統決定通知位置。遊戲或全螢幕模式可能隱藏橫幅。{testing && "請保持此頁開啟，切回遊戲查看。"}</small>
     </div>
   );
 }
@@ -574,7 +602,7 @@ export default function Cosmic({ active, settings, nav }) {
       const body = notes.join("、");
       M(body);
       if (s.sound) play(s.volume).catch(() => M(body + " · 請點試聽啟用音效"));
-      if (s.desktop)
+      if (s.desktop && window.Notification?.permission === "granted")
         try {
           new Notification("宇宙探索預報", { body });
         } catch {
@@ -643,7 +671,7 @@ export default function Cosmic({ active, settings, nav }) {
       </div>
       {data ? (
         <>
-          <Progress key={s.world} s={s} save={save}
+          <Progress key={s.p} s={s} save={save}
             hidden={data.filter(c => c.p === s.p).length - available.length} />
           <Missions {...{ s, save, now, alerts }} data={available} />
           <Events key={s.p + "-" + s.world} {...{ s, save, now, log: alerts }} />

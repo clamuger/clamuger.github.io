@@ -85,3 +85,11 @@ test("server progress gates reminders even when a prerequisite is open", () => {
   assert.equal(run("甲", 14).length, 1);
   assert.equal(run("乙", 14).length, 0);
 });
+
+import { projects, unlockLevel } from "../src/cosmicStages.js";
+test("construction stages follow game order and only unlock at completion", () => {
+  const ids = projects.map(list => list.flatMap(p => p.stages.map(stage => stage.id)));
+  assert.deepEqual(ids.map(list => list.length), [63, 68]);
+  assert.deepEqual(ids.flat(), Array.from({length:131}, (_,i) => i+1));
+  assert.deepEqual([29,30,54,55,114,115,122,123].map(unlockLevel), [0,8,8,13,12,13,13,14]);
+});
