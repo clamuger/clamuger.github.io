@@ -89,20 +89,6 @@
 .cx-mission button {
   font-size: 14px;
 }
-.cx-toast {
-  position: fixed;
-  bottom: 20px;
-  right: 16px;
-  max-width: min(480px, 90vw);
-  max-height: 30vh;
-  overflow: auto;
-  z-index: 30;
-  padding: 15px;
-  background: var(--selection);
-  color: white;
-  border: 1px solid var(--gain);
-  border-radius: 12px;
-}
 @media (max-width: 960px) {
   .cx-mission {
     grid-template-columns: 1fr 1fr auto;

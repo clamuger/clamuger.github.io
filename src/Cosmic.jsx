@@ -581,7 +581,7 @@ export default function Cosmic({ active, settings, nav }) {
   }
   const enabled =
     active ||
-    !!(s?.reminders && (s.watch.length || s.roles.length));
+    !!(s?.reminders && (s.sound || s.desktop) && (s.watch.length || s.roles.length));
   useEffect(() => {
     if (!enabled || data) return;
     E("");
@@ -596,33 +596,32 @@ export default function Cosmic({ active, settings, nav }) {
     function tick() {
       const t = Date.now();
       if (active) N(t);
+      if (!s.sound && !s.desktop) return;
       const notes = notices(data || [], s, Math.max(last, t - 60000), t);
       last = t;
       if (!notes.length) return;
-      const body = notes.join("、");
-      M(body);
-      if (s.sound) play(s.volume).catch(() => M(body + " · 請點試聽啟用音效"));
+      if (s.sound) play(s.volume).catch(() => M("請在預報設定點選「試聽」啟用音效"));
       if (s.desktop && window.Notification?.permission === "granted")
         try {
-          new Notification("宇宙探索預報", { body });
+          new Notification("宇宙探索預報", { body: notes.join("、") });
         } catch {
-          M(body + " · 無法顯示桌面通知");
+          M("無法顯示桌面通知，請檢查瀏覽器與系統設定");
         }
     }
     const id = setInterval(tick, 1000);
     return () => clearInterval(id);
   }, [enabled, active, data, s]);
-  const toast = msg && (
-    <div role="status" className="cx-toast">
+  const feedback = msg && (
+    <div role="status" className="cx-panel cx-row">
       {msg} <button onClick={() => M("")}>關閉</button>
     </div>
   );
-  if (!active || !s) return toast || null;
+  if (!active || !s) return null;
   const available = data && unlocked(data, s);
   if (settings)
     return (
       <section className="cosmic cx-settings">
-        {toast}
+        {feedback}
         <div className="cx-row">
           <button onClick={() => nav("cosmic")}>← 返回預報</button>
           <h1>預報設定</h1>
@@ -640,7 +639,7 @@ export default function Cosmic({ active, settings, nav }) {
   const alerts = log.filter((r) => p.events.includes(r.type));
   return (
     <section className="cosmic">
-      {toast}
+      {feedback}
       <div className="cx-row">
         <h1>高難＋預報</h1>
         <span>
