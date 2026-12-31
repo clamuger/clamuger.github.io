@@ -17,6 +17,10 @@ try {
   await page.getByRole("button",{name:"宇宙工具升級",exact:true}).click();
   const stage=page.getByLabel("目前宇宙工具");
   await page.locator(".cx-research-table tbody tr").first().waitFor();
+  const skip = page.getByLabel(/略過高難/);
+  assert(await skip.isChecked());
+  assert.equal(await page.locator(".cx-research-table tbody tr").count(),8);
+  await skip.uncheck();
   assert.equal(await page.locator(".cx-research-table tbody tr").count(),17);
   await stage.selectOption("8");
   assert.equal(await page.getByLabel("研究 V",{exact:true}).isDisabled(),true);

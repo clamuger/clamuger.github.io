@@ -56,6 +56,7 @@ export function researchRows(chains, s, options) {
     const live = c.type === "一般" || !!window && window.start <= now;
     if (liveOnly && !live) continue;
     for (const [i, m] of c.steps.entries()) {
+      if (options.skipHard && ["高難", "高難+"].includes(m.rank)) break;
       gate = Math.max(gate, m.minLog ?? c.minLog ?? 0);
       if (gate > progress(s)) break;
       const a = ["A", "高難", "高難+"].includes(m.rank);

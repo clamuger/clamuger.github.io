@@ -38,3 +38,12 @@ test("grade, chain scope, cap, gap, failure probability and timing are independe
   assert.equal(rows[0].rate,56.25);
   assert.deepEqual(researchRows([chain],s,{...opts,scope:"single"})[0].raw,[0,0,0,16,20]);
 });
+test("skip hard retains regular prefixes and excludes all dependent stages",()=>{
+  for(const rank of ["高難","高難+"]) {
+    const steps=[a,{...b,rank,minLog:0},{...a,id:3}];
+    for (const scope of ["single","route"]) {
+      const rows=researchRows([{...chain,steps}],s,{...options,scope,rank:"全部等級",skipHard:true});
+      assert.deepEqual(rows.map(r=>r.m.id),[1]);
+    }
+  }
+});

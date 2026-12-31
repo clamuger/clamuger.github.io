@@ -4,7 +4,7 @@ import { defaultProfile, loadResearchStages, researchRows, researchState, resear
 
 export const researchDefaults = () => ({
   job: "烹調", rank: "A級全部", rating: 5, sort: "priority", scope: "route",
-  liveOnly: false, usefulOnly: true, profiles: {},
+  skipHard: true, liveOnly: false, usefulOnly: true, profiles: {},
 });
 
 const numeric = (value, min, max) => value === "" ? "" : String(Math.min(max, Math.max(min, Number(value) || 0)));
@@ -14,7 +14,8 @@ export default function CosmicResearch({ s, save, data, now, alerts }) {
   const [error, setError] = useState("");
   const [retry, setRetry] = useState(0);
   const pref = {...researchDefaults(), ...s.research};
-  const {job, rank, rating, sort, scope, liveOnly, usefulOnly, profiles} = pref;
+  const {job, skipHard, rating, sort, scope, liveOnly, usefulOnly, profiles} = pref;
+  const rank = skipHard && pref.rank.startsWith("高難") ? "A級全部" : pref.rank;
   const key = s.world + ":" + job;
   const profile = profiles[key] ?? defaultProfile();
   const update = patch => save({research: {...pref, ...patch}});
@@ -26,7 +27,7 @@ export default function CosmicResearch({ s, save, data, now, alerts }) {
     return () => { active = false; };
   }, [retry]);
   const state = stages && researchState(stages, profile);
-  const rows = useMemo(() => researchRows(data, s, {job, rank, rating, sort, scope, liveOnly,
+  const rows = useMemo(() => researchRows(data, s, {job, rank, rating, sort, scope, liveOnly, skipHard,
     usefulOnly: usefulOnly && !!state, state, estimates: profile.estimates, now, alerts}),
     [data, s, stages, Math.floor(now / 1000)]);
   const replacePoint = (i, value) => {
@@ -80,7 +81,7 @@ export default function CosmicResearch({ s, save, data, now, alerts }) {
       </div>
       <div className="cx-panel">
         <div className="cx-row">
-          <label>任務等級 <select aria-label="任務等級" value={rank} onChange={e=>update({rank:e.target.value})}>
+          <label>任務等級 <select aria-label="任務等級" value={rank} onChange={e=>update({rank:e.target.value, skipHard: skipHard && !e.target.value.startsWith("高難")})}>
             {["A級全部","A","高難","高難+","B","C","D","全部等級"].map(v=><option key={v}>{v}</option>)}
           </select></label>
           <label>評價 <select aria-label="評價" value={rating} onChange={e=>update({rating:+e.target.value})}>
@@ -95,6 +96,7 @@ export default function CosmicResearch({ s, save, data, now, alerts }) {
             <option value="sum">有效點數合計</option>
             {[4,3,2,1,0].map(i=><option key={i} value={i}>研究 {researchTypes[i]} ↓</option>)}
           </select></label>
+          <label><input type="checkbox" checked={skipHard} onChange={()=>update({skipHard:!skipHard, rank:rank.startsWith("高難")?"A級全部":rank})}/>略過高難及高難＋（含前置）</label>
           <label><input type="checkbox" checked={liveOnly} onChange={()=>update({liveOnly:!liveOnly})}/>僅當前時段</label>
           <label><input type="checkbox" checked={usefulOnly} disabled={!state} onChange={()=>update({usefulOnly:!usefulOnly})}/>只看能補缺口的任務</label>
         </div>
