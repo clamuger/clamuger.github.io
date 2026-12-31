@@ -93,3 +93,20 @@ test("construction stages follow game order and only unlock at completion", () =
   assert.deepEqual(ids.flat(), Array.from({length:131}, (_,i) => i+1));
   assert.deepEqual([29,30,54,55,114,115,122,123].map(unlockLevel), [0,8,8,13,12,13,13,14]);
 });
+
+test("construction menus group rounds and completed facilities without duplicate choices", () => {
+  for (const list of projects) {
+    assert.equal(new Set(list.map(p => p.name)).size, list.length);
+    for (const {name, stages} of list) {
+      assert.doesNotMatch(name, /^第.+次/);
+      assert.equal(new Set(stages.map(s => s.status)).size, stages.length);
+      assert.ok(stages.length > 1);
+    }
+  }
+  const energy = projects[1].find(p => p.name === "能量積蓄設施建設工程");
+  assert.deepEqual(energy.stages.map(s => s.status), [
+    "物資收集中", "第一次聯合工程準備中", "第一次聯合工程進行中",
+    "第二次聯合工程準備中", "第二次聯合工程進行中", "已竣工（超級光能站）",
+  ]);
+  assert.deepEqual(energy.stages.map(s => unlockLevel(s.id)), [12,12,12,12,12,13]);
+});

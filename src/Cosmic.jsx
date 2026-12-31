@@ -137,20 +137,20 @@ function Progress({ s, save, hidden }) {
     <details className="cx-panel cx-progress">
       <summary>建設進度 · {stage ? project.name + " · " + stage.status : "尚未指定工程"} · 隱藏 {hidden} 組</summary>
       <div className="cx-row">
-        <label>工程或設施{" "}
+        <label>建設工程{" "}
           <select value={project?.stages[0].id ?? ""} onChange={e => choose(+e.target.value)}>
             {!project && <option value="" disabled>依遊戲畫面選擇</option>}
             {list.map(({ name, stages }) => <option key={stages[0].id} value={stages[0].id}>{name}</option>)}
           </select>
         </label>
-        {project && <label>狀態{" "}
+        {project && <label>工程狀態{" "}
           <select value={id} onChange={e => choose(+e.target.value)}>
             {project.stages.map(item => <option key={item.id} value={item.id}>{item.status}</option>)}
           </select>
         </label>}
       </div>
       <small>{!stage && "目前套用「" + previous[progress(s)] + "」的解鎖條件。"}
-        依星球手動設定，僅儲存在此裝置。未解鎖的高難＋不顯示也不提醒，訂閱會保留。隱藏數含所有職業。</small>
+        請對照遊戲中的工程名稱與狀態選擇。未標次數時，選擇對應的物資或施工狀態。設定依星球儲存在此裝置。未解鎖的高難＋不顯示也不提醒，訂閱會保留。隱藏數含所有職業。</small>
     </details>
   );
 }
