@@ -72,3 +72,21 @@ test("466 原始攻略固定用煤煙黑，衣櫃能換裝但不能改動攻略�
   assert.equal(original.missing, 3);
   assert.equal(originalPlan({}, items, owned), undefined);
 });
+
+import { weekView } from "../src/fashion.js";
+import { sources } from "../src/fashion-sources.js";
+test("缺少當週報告時不會誤用上週的搭配，仍可查歷史", () => {
+  const now = start(467);
+  const view = weekView(seed, 0, now);
+  assert.equal(view.missing, true);
+  assert.equal(view.report.week, 467);
+  assert.equal(view.report[80], undefined);
+  assert.equal(view.beforeJudging, true);
+  assert.equal(weekView(seed, 0, now + 3*86400000).beforeJudging, false);
+  assert.equal(weekView(seed, 465, now).report.week, 465);
+  assert.equal(weekView(seed, 0, start(466)).report.week, 466);
+});
+test("已收錄物品取得圖示完整，後續週報可提供新物品取得方式", () => {
+  for (const id of historyOf(seed).keys()) assert.ok(sources.get(id)?.[0].length, String(id));
+  assert.deepEqual(historyOf([{...w,sources:{22361:["兌換"]}}]).get(22361).sources, ["兌換"]);
+});

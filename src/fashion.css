@@ -124,3 +124,24 @@
 .fr-card .fr-help {
   margin-bottom: 10px;
 }
+.fr-source {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 4px 7px;
+  font-size: 13px;
+  color: var(--muted);
+  margin-top: 4px;
+}
+.fr-kind {
+  display: inline-flex;
+  gap: 4px;
+  align-items: center;
+  color: var(--active);
+  background: var(--selection);
+  border-radius: 5px;
+  padding: 1px 6px;
+}
+.fr-row > span:last-child {
+  font-variant-numeric: tabular-nums;
+}

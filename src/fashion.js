@@ -32,12 +32,25 @@ export const currentWeek = (now) =>
   465 + Math.floor((now - start(465)) / weekMs);
 export const date = (t) => new Date(t).toISOString().slice(0, 10);
 
+export function weekView(weeks, selected, now) {
+  const current = currentWeek(now);
+  const report = weeks.find(w => w.week === (selected || current))
+    ?? weeks.find(w => w.week === current);
+  return {
+    report: report ?? { week: current, hints: [], dyes: {} },
+    missing: !report,
+    beforeJudging: (!report || report.week === current) && now < start(current) + 3 * 86400000,
+  };
+}
+
 export function historyOf(weeks) {
   const items = new Map();
   for (const w of weeks) {
     function add(id, slot) {
       if (!items.has(id)) items.set(id, { id, slot, weeks: new Set() });
-      items.get(id).weeks.add(w.week);
+      const entry = items.get(id);
+      entry.weeks.add(w.week);
+      if (!entry.sources && Array.isArray(w.sources?.[id])) entry.sources = w.sources[id];
     }
     for (const h of w.hints) for (const id of h.ids) add(id, h.slot);
     for (const id of Object.values(w.dyes)) add(id, "染劑");

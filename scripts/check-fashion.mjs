@@ -8,6 +8,8 @@ try {
   const page = await browser.newPage({ viewport: { width: 390, height: 844 } });
   page.setDefaultTimeout(12000);
   const errors = [];
+  await page.clock.setFixedTime(new Date("2027-01-02T03:00:00Z"));
+  const quotes = [];
   page.on("pageerror", (e) => errors.push(e.message));
   await page.route("**/*", (route) => {
     const u = new URL(route.request().url());
@@ -17,6 +19,15 @@ try {
           "." +
           (u.pathname === "/fashion" ? "/fashion/index.html" : u.pathname),
       });
+    if (u.host === "universalis.app") {
+      const ids = u.pathname.split("/").at(-1);
+      if (ids !== "data-centers") quotes.push(ids);
+      return route.fulfill({
+        headers: {"Access-Control-Allow-Origin":"*"},
+        json: ids === "data-centers" ? [{name:"陸行鳥",region:"繁中服",worlds:[4035]}] :
+          {results:ids.split(",").map(itemId=>({itemId:+itemId,nq:{minListing:{region:{price:1234}}}}))},
+      });
+    }
     if (u.pathname.endsWith(".csv") && !process.env.FASHION_CSV) return route.continue();
     if (u.pathname.endsWith(".csv"))
       return route.fulfill({
@@ -33,7 +44,12 @@ try {
   await page.goto("https://tools.test/fashion");
   const card = page.locator(".fr-card");
   const button = name => page.getByRole("button", {name, exact:true});
+  await button("本週 · 第 466 週").waitFor();
   await button("100 分").click();
+  await card.getByText("1,234 Gil").first().waitFor();
+  assert.equal(await card.locator(".fr-source svg").count() >= 7,true);
+  assert.equal(await page.getByText(/出現 .* 週/).count(),0);
+  assert.equal(await page.getByRole("button",{name:/查.*市價/}).count(),0);
   await card.getByText("煤煙黑染劑", {exact:true}).waitFor();
   assert.equal(await card.locator(".fr-row input").count(), 3);
   assert.equal(await card.locator(".fr-dye-slot").count(), 4);
@@ -59,6 +75,8 @@ try {
   await page.getByLabel("收藏水晶都脛甲", { exact: true }).last().check();
   await card.getByText(/水晶都脛甲/).first().waitFor();
   assert.equal(await card.getByText("煤煙黑染劑", { exact: true }).count(), 2);
+  await card.getByText("1,234 Gil").first().waitFor();
+  assert(quotes.length >= 2);
   await page.reload();
   await page.getByLabel("週次",{exact:true}).selectOption("465");
   await card.getByText(/水晶都脛甲/).first().waitFor();
@@ -72,7 +90,18 @@ try {
     true,
   );
   assert.deepEqual(errors, []);
-  console.log(await card.innerText());
+  await page.clock.setFixedTime(new Date("2027-01-05T09:00:00Z"));
+  await page.reload();
+  await card.getByText(/評分還沒開始/).waitFor();
+  assert.equal(await card.locator(".fr-row").count(),0);
+  await page.getByLabel("週次",{exact:true}).selectOption("466");
+  await button("本週 · 第 467 週").click();
+  await card.getByText(/評分還沒開始/).waitFor();
+  await page.clock.setFixedTime(new Date("2027-01-08T09:00:00Z"));
+  await page.reload();
+  await card.getByText(/本週攻略尚未更新/).waitFor();
+  assert.deepEqual(errors, []);
+  console.log("Fashion checks passed");
 } finally {
   await browser.close();
 }

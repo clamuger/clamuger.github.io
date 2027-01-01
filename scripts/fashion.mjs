@@ -2,7 +2,8 @@ import { createHash } from "node:crypto";
 import { readFileSync, writeFileSync } from "node:fs";
 import { setTimeout as sleep } from "node:timers/promises";
 import Papa from "papaparse";
-import { currentWeek, slots } from "../src/fashion.js";
+import { sources } from "../src/fashion-sources.js";
+import { currentWeek, slots, historyOf } from "../src/fashion.js";
 
 const source = "https://fashionreportxiv.com/api/";
 const archive = "fashion-weeks.json";
@@ -133,6 +134,35 @@ if (
     ))
 )
   throw Error("Incomplete update, keeping previous snapshot");
+// Optional acquisition metadata must not block a weekly report.
+const known = historyOf(data);
+let deadline = Date.now() + 90000;
+const methods = {
+  instances: "副本", tradeShops: "兌換", craft: "製作", quests: "任務",
+  vendors: "商店", treasure: "寶箱", mog: "商城",
+};
+for (const {id, slot} of historyOf([w]).values()) {
+  if (sources.has(id) || slot === "染劑") continue;
+  let kinds = known.get(id)?.sources;
+  if (!kinds && !local && Date.now() < deadline) {
+    try {
+      await sleep(600);
+      const res = await fetch("https://www.garlandtools.org/db/doc/item/en/3/" + id + ".json", {
+        signal: AbortSignal.timeout(5000),
+      });
+      if (res.status === 429 || res.status === 403) deadline = 0;
+      if (!res.ok) continue;
+      const {item} = await res.json();
+      if (Number(item.id) !== id) continue;
+      kinds = Object.entries(methods)
+        .filter(([key]) => Array.isArray(item[key]) ? item[key].length : item[key])
+        .map(([, label]) => label);
+    } catch {
+      console.warn("Acquisition unavailable for", id);
+    }
+  }
+  if (kinds?.length) (w.sources ??= {})[id] = kinds;
+}
 writeFileSync(
   archive,
   JSON.stringify(
