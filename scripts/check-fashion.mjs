@@ -41,6 +41,11 @@ try {
       });
     return route.abort();
   });
+  await page.addInitScript(() => {
+    Object.defineProperty(navigator, "clipboard", {
+      value: {writeText: async text => { window.copiedName = text; }},
+    });
+  });
   await page.goto("https://tools.test/fashion");
   const card = page.locator(".fr-100");
   const easy = page.locator(".fr-80");
@@ -55,6 +60,14 @@ try {
   assert.equal(await page.getByRole("button",{name:/查.*市價/}).count(),0);
   await card.locator(".fr-line").getByText("煤煙黑染劑", {exact:true}).waitFor();
   assert.equal(await card.locator(".fr-row input").count(), 3);
+  for (const group of [page.locator(".fr-hint").first(), card, easy]) {
+    const line = group.locator(".fr-line:has(input)").first();
+    const name = (await line.locator("input").getAttribute("aria-label")).slice(2);
+    await line.getByRole("button", {name:"複製", exact:true}).click();
+    await line.getByText("已複製", {exact:true}).waitFor();
+    assert.equal(await page.evaluate(() => window.copiedName), name);
+    assert.equal(await line.locator("input").isChecked(), false);
+  }
   assert.equal(await card.locator(".fr-row:not(:has(input))").count(), 4);
   assert.equal(await button("常用裝備排行").count(), 0);
   await page.getByRole("button", { name: /我的衣櫃/ }).click();

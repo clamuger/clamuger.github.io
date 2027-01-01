@@ -93,8 +93,11 @@ main:has(> .fashion) {padding: 12px clamp(10px,1.25vw,26px)}
 .fr-slot {font-size:12px;color:var(--dim);font-weight:bold;white-space:nowrap}
 .fr-row .item-icon {flex:none;width:34px;height:34px;margin:0;background:#66544020;border-radius:4px}
 .fr-name {min-width:0;flex:1;position:relative;font-size:13px;overflow-wrap:anywhere}
-.fr-line {display:flex;gap:3px;align-items:center;justify-content:space-between;font-weight:700}
-.fr-line input[type=checkbox] {width:15px;height:15px;min-height:0;flex:none;margin:0;accent-color:var(--green);cursor:pointer}
+.fr-line {display:flex;gap:5px;align-items:center;font-weight:700}
+.fr-line .item-name {min-width:0}
+.fr-line .copy {flex:none;margin:0;min-height:24px;padding:2px 5px;max-width:5em;font-size:12px;line-height:1.4;color:var(--wine);background:#f6e9cd;border-color:#c2a675}
+.fr-line .copy:hover {background:#e9d4a8}
+.fr-line input[type=checkbox] {width:15px;height:15px;min-height:0;flex:none;margin:0 0 0 auto;accent-color:var(--green);cursor:pointer}
 .fr-meta,.fr-source,.fr-kind {display:flex;gap:4px;align-items:center;flex-wrap:wrap}
 .fr-meta {font-size:12px;color:var(--dim);padding-right:21px;line-height:1.35}
 .fr-source {gap:2px 5px}
@@ -147,6 +150,7 @@ main:has(> .fashion) {padding: 12px clamp(10px,1.25vw,26px)}
   .fr-time span {font-size:11px}
   .fr-row {padding:6px 8px}
   .fr-line input[type=checkbox] {width:19px;height:19px}
+  .fr-line .copy {min-height:32px;padding-inline:8px}
 }
 .fr-easy {min-width:0}
 .fr-tips {margin-top:10px;color:var(--dim);font-size:13px;border:1px solid #bfa371;border-radius:6px;padding:9px 12px;background:#fff8e77d}

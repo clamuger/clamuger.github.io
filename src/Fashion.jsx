@@ -225,7 +225,7 @@ export default function Fashion({ now, Icon, Copy }) {
         <Icon icon={item.icon} lazy />
         <div className="fr-name">
           <div className="fr-line">
-            {href ? <a href={href} target="_blank" rel="noopener noreferrer" title="灰機 Wiki（簡中，另開分頁）">{item.name}</a> : <b>{item.name}</b>}
+            {dye ? <b>{item.name}</b> : <Copy name={item.name} href={href} />}
             {!dye && <input type="checkbox" aria-label={"收藏" + item.name}
               title="加入或移出我的衣櫃" checked={owned.includes(id)} onChange={() => toggle(id)} />}
           </div>
@@ -235,9 +235,9 @@ export default function Fashion({ now, Icon, Copy }) {
           </div>
           {note && <div className="fr-note">{note}</div>}
           <details className="fr-info">
-            <summary aria-label={item.name + " 詳情與複製"} title="查看詳情與複製">⋯</summary>
+            <summary aria-label={item.name + " 詳情"} title={dye ? "查看詳情與複製" : "查看裝備詳情"}>⋯</summary>
             <div>{compact && <Acquisition id={id} kinds={record.sources} />}{!dye && <span>Lv.{item.level} {item.label} · </span>}{price}
-              <Copy name={item.name} />
+              {dye && <Copy name={item.name} />}
             </div>
           </details>
         </div>
@@ -313,7 +313,7 @@ export default function Fashion({ now, Icon, Copy }) {
           </div>
         )}
         <div className="fr-guide">
-          勾選裝備可存入此瀏覽器的衣櫃。{gearNames ? "點名稱查灰機 Wiki，點 ⋯ 查看等級、職業與複製名稱。" : "灰機連結載入失敗，請重新整理。"}
+          勾選裝備可存入此瀏覽器的衣櫃。{gearNames ? "點裝備名稱查灰機 Wiki，按「複製」取得繁中名稱，點 ⋯ 查看等級與職業。" : "灰機連結載入失敗，請重新整理。"}
         </div>
       </div>
       <div className="fr-credits">
