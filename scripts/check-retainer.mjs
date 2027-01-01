@@ -64,6 +64,8 @@ try {
         "#/retainer",
     );
     await started;
+    assert.equal(await p.getByLabel("日均銷量下限").inputValue(), "500");
+    assert.equal(await p.getByRole("spinbutton", { name: "上限", exact: true }).count(), 0);
     await click(jobs[1]);
     await ready();
     await click(jobs[0]);

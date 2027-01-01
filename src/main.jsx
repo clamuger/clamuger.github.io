@@ -484,7 +484,6 @@ function App() {
   const [job, J] = useState(jobs[0]),
     [basis, B] = useState(defaultBasis),
     [min, M] = useState("500"),
-    [max, X] = useState(""),
     [showCrystals, setShowCrystals] = useState(true),
     [gap, setGap] = useState(""),
     [requests, setRequests] = useState({}),
@@ -515,7 +514,7 @@ function App() {
   const allRows = current?.rows ?? [];
   const rows = rank(
     !canToggleCrystals || showCrystals ? allRows : allRows.filter((item) => !isShardOrCrystal(item)),
-    basis, min, max, sort, direction, gap,
+    basis, min, "", sort, direction, gap,
   );
   const update = React.useCallback(async () => {
     if (pending.current.has(job)) return;
@@ -635,16 +634,6 @@ function App() {
                   onChange={(e) => M(e.target.value)}
                 />
               </label>
-              <label>
-                上限{" "}
-                <input
-                  type="number"
-                  step="any"
-                  min="0"
-                  value={max}
-                  onChange={(e) => X(e.target.value)}
-                />
-              </label>
               <button
                 className="search-button"
                 disabled={busy}
@@ -675,9 +664,6 @@ function App() {
             )}
             {failed > 0 && (
               <p role="alert">{failed} 項查價失敗，無法取得行情。</p>
-            )}
-            {Number(min) > Number(max) && max !== "" && (
-              <p role="alert">上限不可低於下限</p>
             )}
             {error && <p role="alert">{error}</p>}
             {gap !== "" && Number(gap) < 0 && <p role="alert">價差不可為負數</p>}

@@ -2,6 +2,7 @@ import { current } from "./update.js";
 
 // Keep newest releases first. Entries before versioning use dates only.
 const entries = [
+  { version: "1.3.7", date: "2027-01-02", changes: ["雇員最佳解移除日均銷量上限，下限維持預設 500。"] },
   { version: "1.3.6", date: "2027-01-02", changes: ["軍票最佳變現移除日均銷量上限，保留下限，預設為 20。"] },
   { version: "1.3.5", date: "2027-01-02", changes: ["軍票最佳變現簡化為每千軍票收益排行，移除持有軍票、可換數量、剩餘軍票及預估收益，日均銷量下限預設為 20。"] },
   { version: "1.3.4", date: "2027-01-01", changes: ["時尚品鑑移除常用裝備排行，保留所選週清單與我的衣櫃。"] },
