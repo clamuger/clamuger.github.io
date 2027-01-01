@@ -9,6 +9,19 @@
         "hands": 5731
       }
     },
+    "100": {
+      "gear": {
+        "head": 11454,
+        "legs": 19024,
+        "feet": 11489
+      },
+      "dyes": {
+        "weapon": 5796,
+        "body": 5796,
+        "hands": 5731,
+        "legs": 5734
+      }
+    },
     "week": 466,
     "title": "The Fashions of the Father",
     "hints": [
