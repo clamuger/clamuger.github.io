@@ -42,24 +42,32 @@ try {
     return route.abort();
   });
   await page.goto("https://tools.test/fashion");
-  const card = page.locator(".fr-card");
+  const card = page.locator(".fr-100");
+  const easy = page.locator(".fr-80");
   const button = name => page.getByRole("button", {name, exact:true});
   await button("本週 · 第 466 週").waitFor();
-  await button("100 分").click();
+  await easy.getByText("80 分搭配").waitFor();
+  await card.getByText(/100 分搭配/).first().waitFor();
+  assert.equal(await page.locator(".fr-hint").count(), 4);
   await card.getByText("1,234 Gil").first().waitFor();
-  assert.equal(await card.locator(".fr-source svg").count() >= 7,true);
+  assert.equal(await page.locator(".fr-hint .fr-source svg").count() >= 4,true);
   assert.equal(await page.getByText(/出現 .* 週/).count(),0);
   assert.equal(await page.getByRole("button",{name:/查.*市價/}).count(),0);
-  await card.getByText("煤煙黑染劑", {exact:true}).waitFor();
+  await card.locator(".fr-line").getByText("煤煙黑染劑", {exact:true}).waitFor();
   assert.equal(await card.locator(".fr-row input").count(), 3);
-  assert.equal(await card.locator(".fr-dye-slot").count(), 4);
+  assert.equal(await card.locator(".fr-row:not(:has(input))").count(), 4);
   assert.equal(await button("常用裝備排行").count(), 0);
   await page.getByRole("button", { name: /我的衣櫃/ }).click();
   await page.getByText(/衣櫃目前是空的/).waitFor();
   await button("第 466 週清單").click();
-  await page.locator("summary").first().click();
+  const search = page.getByLabel("搜尋物品");
+  await search.fill("11530");
+  await page.locator(".fr-hint .fr-row").first().waitFor();
+  assert.equal(await page.locator(".fr-hint .fr-row").count(),1);
+  await search.fill("");
+  await page.locator(".fr-hint .fr-more").first().click();
   const crown = encodeURIComponent("戈耳狄咏咒王冠");
-  const alt = page.locator("details .fr-row").filter({
+  const alt = page.locator(".fr-hint .fr-row").filter({
     has: page.locator("a[href$='" + crown + "']"),
   });
   await alt.locator("input").check();
@@ -69,18 +77,18 @@ try {
   await button("攻略原始方案").click();
   assert.equal(await card.locator("input:checked").count(), 0);
   await alt.locator("input").uncheck();
-  await button("80 分").click();
+
   await page.getByLabel("週次",{exact:true}).selectOption("465");
-  await page.locator("summary").filter({hasText:"Crystarium Couture"}).click();
-  await page.getByLabel("收藏水晶都脛甲", { exact: true }).last().check();
-  await card.getByText(/水晶都脛甲/).first().waitFor();
-  assert.equal(await card.getByText("煤煙黑染劑", { exact: true }).count(), 2);
+  await page.locator(".fr-hint h3").filter({hasText:"Crystarium Couture"}).waitFor();
+  await page.locator(".fr-hint").getByLabel("收藏水晶都脛甲", { exact: true }).check();
+  await easy.locator(".fr-line").getByText(/水晶都脛甲/).first().waitFor();
+  assert.equal(await easy.locator(".fr-line").getByText("煤煙黑染劑", { exact: true }).count(), 2);
   await card.getByText("1,234 Gil").first().waitFor();
   assert(quotes.length >= 2);
   await page.reload();
   await page.getByLabel("週次",{exact:true}).selectOption("465");
-  await card.getByText(/水晶都脛甲/).first().waitFor();
-  await page.getByRole("button", { name: "100 分" }).click();
+  await easy.locator(".fr-line").getByText(/水晶都脛甲/).first().waitFor();
+
   await card.getByText(/甲片/).first().waitFor();
   await page.getByRole("button", { name: /我的衣櫃/ }).click();
   assert.equal(
@@ -92,14 +100,14 @@ try {
   assert.deepEqual(errors, []);
   await page.clock.setFixedTime(new Date("2027-01-05T09:00:00Z"));
   await page.reload();
-  await card.getByText(/評分還沒開始/).waitFor();
+  await page.locator(".fr-empty").getByText(/評分還沒開始/).waitFor();
   assert.equal(await card.locator(".fr-row").count(),0);
   await page.getByLabel("週次",{exact:true}).selectOption("466");
   await button("本週 · 第 467 週").click();
-  await card.getByText(/評分還沒開始/).waitFor();
+  await page.locator(".fr-empty").getByText(/評分還沒開始/).waitFor();
   await page.clock.setFixedTime(new Date("2027-01-08T09:00:00Z"));
   await page.reload();
-  await card.getByText(/本週攻略尚未更新/).waitFor();
+  await page.locator(".fr-empty").getByText(/本週攻略尚未更新/).waitFor();
   assert.deepEqual(errors, []);
   console.log("Fashion checks passed");
 } finally {

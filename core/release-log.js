@@ -2,6 +2,7 @@ import { current } from "./update.js";
 
 // Keep newest releases first. Entries before versioning use dates only.
 const entries = [
+  { version: "1.3.10", date: "2027-01-02", changes: ["時尚品鑑改為分欄週報，並列裝備提示、精準染色、100 分與 80 分搭配，新增評分倒數。"] },
   { version: "1.3.8", date: "2027-01-02", changes: ["時尚品鑑新增本週頁面與取得方式圖示，開頁和切換週次自動顯示繁中服市價。"] },
   { version: "1.3.7", date: "2027-01-02", changes: ["雇員最佳解移除日均銷量上限，下限維持預設 500。"] },
   { version: "1.3.6", date: "2027-01-02", changes: ["軍票最佳變現移除日均銷量上限，保留下限，預設為 20。"] },
