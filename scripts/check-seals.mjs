@@ -25,6 +25,7 @@ try {
     await page.getByRole("button",{name:"更新",exact:true}).waitFor();
     const minimum = page.getByLabel("日均銷量下限");
     assert.equal(await minimum.inputValue(),"20");
+    assert.equal(await page.getByRole("spinbutton",{name:"上限",exact:true}).count(),0);
     assert.equal(await page.locator("tbody tr").count(),1);
     assert.equal(await page.getByLabel("持有軍票").count(),0);
     assert.doesNotMatch(await page.locator("thead").innerText(),/可換數量|剩餘軍票|預估收益/);

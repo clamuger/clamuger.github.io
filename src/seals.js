@@ -56,7 +56,7 @@ export function loadSealCatalog() {
 
 export function sealRows(catalog, prices, {
   company = "", maxRank = 11, mode = "market", basis = "last", tax = true,
-  min = "", max = "", gap = "", query = "", sort = "per1000", direction = "descending",
+  min = "", gap = "", query = "", sort = "per1000", direction = "descending",
 } = {}) {
   const priceMap = new Map((prices ?? []).map(r => [r.id, r]));
   const rows = catalog.flatMap(item => {
@@ -78,6 +78,6 @@ export function sealRows(catalog, prices, {
       per1000: net == null ? null : net * 1000 / seals,
     }];
   });
-  return rank(rows, null, mode === "market" ? min : "", mode === "market" ? max : "",
+  return rank(rows, null, mode === "market" ? min : "", "",
     sort, direction, mode === "market" ? gap : "");
 }

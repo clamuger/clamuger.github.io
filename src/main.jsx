@@ -403,7 +403,7 @@ function SealBoard({ now }) {
     [company, setCompany] = useState(""), [maxRank, setMaxRank] = useState("11"),
     [mode, setMode] = useState("market"), [basis, setBasis] = useState(defaultBasis),
     [tax, setTax] = useState(true),
-    [min, setMin] = useState("20"), [max, setMax] = useState(""),
+    [min, setMin] = useState("20"),
     [gap, setGap] = useState(""), [query, setQuery] = useState("");
   const sorting = useSorting("per1000", "descending");
   const update = React.useCallback(async () => {
@@ -423,7 +423,7 @@ function SealBoard({ now }) {
     setMode(next);
     if (sorting.sort !== "per1000") sorting.changeSort("per1000");
   };
-  const rows = sealRows(items, entry?.rows, { company, maxRank, mode, basis, tax, min, max, gap, query, ...sorting });
+  const rows = sealRows(items, entry?.rows, { company, maxRank, mode, basis, tax, min, gap, query, ...sorting });
   const npc = sealRows(items, [], { company, maxRank, mode: "vendor" })[0];
   const fields = sealFields.filter(([field]) => mode === "market" ? field !== "vendor" : !["volume","low","last"].includes(field));
   // The rank filter is intentionally numeric because rank titles vary by Grand Company.
@@ -450,7 +450,6 @@ function SealBoard({ now }) {
         </select></label>
         <label className="seal-tax"><input type="checkbox" checked={tax} onChange={e => setTax(e.target.checked)} /> 扣除 5% 市場稅</label>
         <label>日均銷量下限 <input type="number" min="0" step="any" placeholder="不限" value={min} onChange={e => setMin(e.target.value)} /></label>
-        <label>上限 <input type="number" min="0" step="any" placeholder="不限" value={max} onChange={e => setMax(e.target.value)} /></label>
       </div>
       <div className="retainer-gap"><label>
         <span>最低在售價與最近成交價相差</span>
@@ -464,7 +463,6 @@ function SealBoard({ now }) {
     <p className="retainer-status" aria-live="polite">{entry ? "行情更新時間：" + new Date(entry.time).toLocaleString() : "尚無市場行情"}{loading && " · 載入中…"}</p>
     {mode === "market" && entry && now - Date.parse(entry.time) > 3600000 && <strong>快取已超過 1 小時，請更新。</strong>}
     {error && <p role="alert">{error}</p>}
-    {min !== "" && max !== "" && Number(min) > Number(max) && mode === "market" && <p role="alert">上限不可低於下限。</p>}
     {mode === "market" && rows.some(r => r.failed) && <p role="alert">部分物品查無行情，已用 — 標示。</p>}
     <div className="table retainer-table seal-table" role="region" aria-label="軍票最佳變現排行" tabIndex={0}>
       <MarketTable rows={rows} fields={fields} basis={mode === "market" ? basis : "vendor"} {...sorting} />
