@@ -2,6 +2,7 @@ import { current } from "./update.js";
 
 // Keep newest releases first. Entries before versioning use dates only.
 const entries = [
+  { version: "1.3.2", date: "2027-01-01", changes: ["時尚品鑑未確認的題目與提示保留英文，衣櫃只收藏裝備，清單和查價按鈕標示所選週次。"] },
   { version: "1.3.1", date: "2027-01-01", changes: ["時尚品鑑新增裝備灰機連結、第 466 週繁中題目及染劑取得參考，外部連結改為另開分頁。"] },
   { version: "1.3.0", date: "2027-01-01", changes: ["新增潛水艇開圖助手，記錄主線進度、比較普通零件航線並預留收船緩衝。"] },
   { version: "1.2.12", date: "2026-12-31", changes: ["宇宙工具升級改按有效點數合計排序，I～V 每點等值，成功率只用於估算每分鐘點數。"] },

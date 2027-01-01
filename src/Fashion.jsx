@@ -68,7 +68,7 @@ async function catalogFor(history) {
   return catalog;
 }
 export default function Fashion({ now, Icon, Copy }) {
-  const [owned, setOwned] = useState([]),
+  const [saved, setSaved] = useState([]),
     [error, setError] = useState(""),
     [weeks, setWeeks] = useState(seed),
     [catalog, setCatalog] = useState({}),
@@ -76,7 +76,7 @@ export default function Fashion({ now, Icon, Copy }) {
     [loading, setLoading] = useState(true);
   const [selected, select] = useState(0),
     [goal, setGoal] = useState("80"),
-    [mode, setMode] = useState("當期候選"),
+    [mode, setMode] = useState("本週清單"),
     [q, query] = useState(""),
     [prices, setPrices] = useState({}),
     [market, setMarket] = useState(""),
@@ -91,7 +91,7 @@ export default function Fashion({ now, Icon, Copy }) {
   useEffect(() => {
     function sync() {
       try {
-        setOwned(wardrobe.read().data);
+        setSaved(wardrobe.read().data);
         setError("");
       } catch {
         setError("無法讀取衣櫃，請確認瀏覽器允許儲存。");
@@ -156,18 +156,21 @@ export default function Fashion({ now, Icon, Copy }) {
   }, [current, reload]);
   const w = weeks.find((x) => x.week === selected) || weeks[0],
     history = historyOf(weeks);
+  // Preserve saved IDs even when only a partial archive is available.
+  const owned = saved.filter((id) => history.has(id) && history.get(id).slot !== "染劑");
   const choices = plans(w, goal, catalog, owned, prices),
     [choice, setChoice] = useState(0),
     plan = choices[choice] || choices[0];
-  useEffect(() => setChoice(0), [owned, goal, w.week, prices]);
+  useEffect(() => setChoice(0), [saved, goal, w.week, prices]);
   const past = w.week < current;
   function toggle(id) {
-    const next = owned.includes(id)
-      ? owned.filter((x) => x !== id)
-      : [...owned, id];
+    if (history.get(id)?.slot === "染劑") return;
+    const next = saved.includes(id)
+      ? saved.filter((x) => x !== id)
+      : [...saved, id];
     try {
       wardrobe.write(next);
-      setOwned(next);
+      setSaved(next);
       setError("");
     } catch {
       setError("儲存失敗。請重新載入頁面後再試。");
@@ -183,7 +186,7 @@ export default function Fashion({ now, Icon, Copy }) {
       const found = await refresh(items, () => {}, { allowMissing: true });
       setPrices(Object.fromEntries(found.map((x) => [x.id, x.low])));
       setMarket(
-        "繁中服全區 NQ 最低在售價 · " + new Date().toLocaleTimeString("zh-TW"),
+        "第 " + w.week + " 週查價時間 " + new Date().toLocaleTimeString("zh-TW"),
       );
     } catch {
       setPrices({});
@@ -202,15 +205,19 @@ export default function Fashion({ now, Icon, Copy }) {
       );
     return (
       <div className="fr-row" key={slot + id}>
-        <label>
-          <input
-            type="checkbox"
-            aria-label={"收藏" + item.name}
-            checked={owned.includes(id)}
-            onChange={() => toggle(id)}
-          />
-          {slots[slot] || slot}
-        </label>
+        {record.slot === "染劑" ? (
+          <span className="fr-dye-slot">{slots[slot] || slot}</span>
+        ) : (
+          <label>
+            <input
+              type="checkbox"
+              aria-label={"收藏" + item.name}
+              checked={owned.includes(id)}
+              onChange={() => toggle(id)}
+            />
+            {slots[slot] || slot}
+          </label>
+        )}
         <Icon icon={item.icon} lazy />
         <div className="fr-name">
           <Copy name={item.name} href={href} />
@@ -236,7 +243,7 @@ export default function Fashion({ now, Icon, Copy }) {
   }
   const records = [...history.values()]
     .filter((r) =>
-      mode === "當期候選"
+      mode === "本週清單"
         ? r.weeks.has(w.week)
         : mode === "我的衣櫃"
           ? owned.includes(r.id)
@@ -337,7 +344,7 @@ export default function Fashion({ now, Icon, Copy }) {
         )}
       </div>
       <div className="fr-bar">
-        {["當期候選", "我的衣櫃", "歷史統計"].map((x) => (
+        {["本週清單", "我的衣櫃", "出現週數"].map((x) => (
           <button
             key={x}
             aria-pressed={mode === x}
@@ -346,28 +353,35 @@ export default function Fashion({ now, Icon, Copy }) {
               query("");
             }}
           >
-            {x}
-            {x === "我的衣櫃" && " " + owned.length}
+            {x === "本週清單" ? "第 " + w.week + " 週清單" : x}
+            {x === "我的衣櫃" && " (" + owned.length + ")"}
           </button>
         ))}
       </div>
-      <div className="fr-bar">
+      <p className="fr-help">
+        {mode === "本週清單"
+          ? "展開部位查看符合提示的裝備。勾選已有的裝備，推薦搭配會優先使用。"
+          : mode === "我的衣櫃"
+            ? "顯示你在這個瀏覽器收藏的裝備，跨週保留。取消勾選即可移除。"
+            : "依裝備或染劑在已收錄的 " + weeks.length + " 週中出現的週數排序，同一週只計一次。"}
+      </p>
+      <div className="fr-bar fr-search">
         <input
           type="search"
           aria-label="搜尋物品"
-          placeholder="搜尋繁中物品名或 ID"
+          placeholder="搜尋物品名稱或 ID"
           value={q}
           onChange={(e) => query(e.target.value.trim())}
         />
         <button disabled={loading || market === "查價中…"} onClick={price}>
-          查所選週行情
+          {market === "查價中…" ? market : "查第 " + w.week + " 週市價"}
         </button>
       </div>
-      <small>
-        {market} 勾選即存入此瀏覽器。統計涵蓋已收錄的 {weeks.length}{" "}
-        週，按候選出現週數計算。
+      <small role="status">
+        查價範圍為第 {w.week} 週可交易的裝備與染劑，顯示繁中服全區普通品質（NQ）最低在售價。
+        {market && <span> {market}</span>}
       </small>
-      {mode === "當期候選" ? (
+      {mode === "本週清單" ? (
         [
           ...w.hints,
           {
@@ -395,11 +409,11 @@ export default function Fashion({ now, Icon, Copy }) {
       ) : records.length ? (
         records.map((x) => row(x.id, x.slot))
       ) : (
-        <p>沒有符合的物品。可到「當期候選」展開部位，勾選已有的裝備。</p>
+        <p>{q ? "沒有符合搜尋條件的物品。" : "衣櫃目前是空的。請到「第 " + w.week + " 週清單」勾選已有的裝備。"}</p>
       )}
       <p>
         攻略來源 <a target="_blank" rel="noopener noreferrer" href="https://fashionreportxiv.com/">Fashion Report XIV</a>
-        。依國際服提示推算，請先比對繁中服當週題目。未核對的中文提示為暫譯。
+        。依國際服提示推算，請先比對繁中服當週題目。未確認的題目與提示保留英文。
       </p>
       <small>
         <a href="https://github.com/thewakingsands/ffxiv-datamining-cn" target="_blank" rel="noopener noreferrer">簡中裝備資料</a>

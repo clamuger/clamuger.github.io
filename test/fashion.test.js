@@ -42,7 +42,8 @@ test("繁中服週題與提示可重用，未知字串保留英文", () => {
   assert.equal(fashionText("hints", "The Father"), "啟動");
   assert.equal(fashionText("hints", "Distressed and Damaged"), "破損的");
   assert.equal(fashionText("hints", "New hint"), "New hint");
-  assert.equal(fashionText("titles", w.title), "花紋源氏（暫譯）");
+  assert.equal(fashionText("titles", w.title), "Genji of the Flowered Crest");
+  for (const { hint } of w.hints) assert.equal(fashionText("hints", hint), hint);
 });
 test("灰機依裝備 ID 取得簡中頁名，染劑與缺漏 ID 不產生連結", () => {
   const gear = { id: 11454, slot: "head" };
