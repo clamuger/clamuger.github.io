@@ -2,6 +2,7 @@ import { current } from "./update.js";
 
 // Keep newest releases first. Entries before versioning use dates only.
 const entries = [
+  { version: "1.3.4", date: "2027-01-01", changes: ["時尚品鑑移除常用裝備排行，保留所選週清單與我的衣櫃。"] },
   { version: "1.3.3", date: "2027-01-01", changes: ["時尚品鑑新增常用裝備排行，100 分可切換攻略原始方案與衣櫃推薦方案，補上第 466 週原始搭配。"] },
   { version: "1.3.2", date: "2027-01-01", changes: ["時尚品鑑未確認的題目與提示保留英文，衣櫃只收藏裝備，清單和查價按鈕標示所選週次。"] },
   { version: "1.3.1", date: "2027-01-01", changes: ["時尚品鑑新增裝備灰機連結、第 466 週繁中題目及染劑取得參考，外部連結改為另開分頁。"] },

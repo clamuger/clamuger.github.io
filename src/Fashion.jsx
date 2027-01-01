@@ -9,7 +9,6 @@ import {
   slots,
   plans,
   originalPlan,
-  frequentGear,
   historyOf,
   fashionText,
   gearUrl,
@@ -246,23 +245,14 @@ export default function Fashion({ now, Icon, Copy }) {
       </div>
     );
   }
-  const ranking = mode === "常用裝備排行";
-  const pool = ranking ? frequentGear(history) : [...history.values()]
-    .filter((r) =>
-      mode === "本週清單"
-        ? r.weeks.has(w.week)
-        : mode === "我的衣櫃"
-          ? owned.includes(r.id)
-          : true,
-    )
+  const records = [...history.values()]
+    .filter((r) => mode === "本週清單" ? r.weeks.has(w.week) : owned.includes(r.id))
+    .filter((r) => !q || catalog[r.id]?.name.includes(q) || String(r.id).includes(q))
     .sort(
       (a, b) =>
         b.weeks.size - a.weeks.size ||
         Number(owned.includes(b.id)) - Number(owned.includes(a.id)),
     );
-  const records = pool.filter(
-    (r) => !q || catalog[r.id]?.name.includes(q) || String(r.id).includes(q),
-  );
   return (
     <div className="fashion">
       <div className="fr-bar">
@@ -381,7 +371,7 @@ export default function Fashion({ now, Icon, Copy }) {
         )}
       </div>
       <div className="fr-bar">
-        {["本週清單", "我的衣櫃", "常用裝備排行"].map((x) => (
+        {["本週清單", "我的衣櫃"].map((x) => (
           <button
             key={x}
             aria-pressed={mode === x}
@@ -398,9 +388,7 @@ export default function Fashion({ now, Icon, Copy }) {
       <p className="fr-help">
         {mode === "本週清單"
           ? "展開部位查看符合提示的裝備。勾選已有的裝備，推薦搭配會優先使用。"
-          : mode === "我的衣櫃"
-            ? "顯示你在這個瀏覽器收藏的裝備，跨週保留。取消勾選即可移除。"
-            : "已收錄 " + weeks.length + " 週。只列出至少兩週符合提示的裝備，出現週數越多，排名越前。"}
+          : "顯示你在這個瀏覽器收藏的裝備，跨週保留。取消勾選即可移除。"}
       </p>
       <div className="fr-bar fr-search">
         <input
@@ -444,10 +432,7 @@ export default function Fashion({ now, Icon, Copy }) {
           </details>
         ))
       ) : records.length ? (
-        records.map((x) => row(x.id, x.slot, ranking
-          ? "第 " + [...x.weeks].sort((a, b) => b - a).join("、") + " 週" : ""))
-      ) : ranking && !pool.length ? (
-        <p>尚在累積歷史資料，目前沒有重複出現的裝備。</p>
+        records.map((x) => row(x.id, x.slot))
       ) : (
         <p>{q ? "沒有符合搜尋條件的物品。" : "衣櫃目前是空的。請到「第 " + w.week + " 週清單」勾選已有的裝備。"}</p>
       )}

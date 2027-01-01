@@ -53,15 +53,7 @@ test("灰機依裝備 ID 取得簡中頁名，染劑與缺漏 ID 不產生連結
   for (const r of historyOf(seed).values())
     assert.equal(Boolean(gearUrl(r, names)), r.slot !== "染劑");
 });
-import { frequentGear, originalPlan } from "../src/fashion.js";
-
-test("排行排除染劑及只出現一週的裝備，按不同週次排序", () => {
-  const week = (week, ids) => ({week, hints: [{slot: "head", ids}], dyes: {head: 5734}});
-  const a = week(465, [10, 10, 20, 30]);
-  const ranked = frequentGear(historyOf([a, a, week(466, [10, 20]), week(467, [20])]));
-  assert.deepEqual(ranked.map(r => [r.id, ...r.weeks]), [[20,465,466,467],[10,465,466]]);
-  assert.deepEqual(frequentGear(historyOf([a, a])), []);
-});
+import { originalPlan } from "../src/fashion.js";
 
 test("466 原始攻略固定用煤煙黑，衣櫃能換裝但不能改動攻略或精準色", () => {
   const report = seed.find(r => r.week === 466);

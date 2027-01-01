@@ -50,12 +50,6 @@ export function historyOf(weeks) {
   return items;
 }
 
-export function frequentGear(history) {
-  return [...history.values()]
-    .filter((r) => r.slot !== "染劑" && r.weeks.size >= 2)
-    .sort((a, b) => b.weeks.size - a.weeks.size || a.id - b.id);
-}
-
 const jobOrder = [
   27, 28,
   ...Array.from({ length: 42 }, (_, i) => i + 1).filter(

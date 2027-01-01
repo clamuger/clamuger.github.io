@@ -37,8 +37,9 @@ try {
   await card.getByText("煤煙黑染劑", {exact:true}).waitFor();
   assert.equal(await card.locator(".fr-row input").count(), 3);
   assert.equal(await card.locator(".fr-dye-slot").count(), 4);
-  await button("常用裝備排行").click();
-  await page.getByText(/尚在累積歷史資料/).waitFor();
+  assert.equal(await button("常用裝備排行").count(), 0);
+  await page.getByRole("button", { name: /我的衣櫃/ }).click();
+  await page.getByText(/衣櫃目前是空的/).waitFor();
   await button("第 466 週清單").click();
   await page.locator("summary").first().click();
   const crown = encodeURIComponent("戈耳狄咏咒王冠");
