@@ -149,7 +149,7 @@ try {
   for (const width of [1280, 360]) {
     await page.setViewportSize({ width, height: 800 });
     for (const title of ["工具箱首頁", "雇員最佳解"]) {
-      await page.locator("aside").getByText(title).click();
+      await page.locator("aside").getByRole("button", { name: title, exact: true }).click();
       await page.evaluate(() => localStorage.setItem("ffxiv-theme", "light"));
       await page.reload();
       await assertDarkOnly(page);

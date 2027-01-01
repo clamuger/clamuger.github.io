@@ -86,8 +86,8 @@ try {
         .count(),
       54,
     );
-    await p.locator("aside").getByText("雇員最佳解").click();
-    await p.locator("aside").getByText("藏寶圖").click();
+    await p.locator("aside").getByRole("button", { name: "雇員最佳解", exact: true }).click();
+    await p.locator("aside").getByRole("button", { name: "藏寶圖", exact: true }).click();
     await p.getByText(/正在取得最新行情|更新中…/).waitFor();
     gate.resolve();
     await p.getByText("100", { exact: true }).waitFor();
@@ -147,10 +147,10 @@ try {
       "ascending",
     );
     assert.equal(calls, 4);
-    await p.locator("aside").getByText("雇員最佳解").click();
+    await p.locator("aside").getByRole("button", { name: "雇員最佳解", exact: true }).click();
     assert.equal(await p.locator("input").first().inputValue(), "500");
     fail = true;
-    await p.locator("aside").getByText("藏寶圖").click();
+    await p.locator("aside").getByRole("button", { name: "藏寶圖", exact: true }).click();
     await p.getByText(/行情更新失敗/).waitFor({ timeout: 15000 });
     assert.doesNotMatch(
       await p.locator("main").innerText(),
