@@ -117,3 +117,10 @@
   display: block;
   margin: 10px 0;
 }
+.fr-name .fr-note {
+  color: var(--gain);
+  overflow-wrap: anywhere;
+}
+.fr-card .fr-help {
+  margin-bottom: 10px;
+}

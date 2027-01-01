@@ -53,3 +53,30 @@ test("灰機依裝備 ID 取得簡中頁名，染劑與缺漏 ID 不產生連結
   for (const r of historyOf(seed).values())
     assert.equal(Boolean(gearUrl(r, names)), r.slot !== "染劑");
 });
+import { frequentGear, originalPlan } from "../src/fashion.js";
+
+test("排行排除染劑及只出現一週的裝備，按不同週次排序", () => {
+  const week = (week, ids) => ({week, hints: [{slot: "head", ids}], dyes: {head: 5734}});
+  const a = week(465, [10, 10, 20, 30]);
+  const ranked = frequentGear(historyOf([a, a, week(466, [10, 20]), week(467, [20])]));
+  assert.deepEqual(ranked.map(r => [r.id, ...r.weeks]), [[20,465,466,467],[10,465,466]]);
+  assert.deepEqual(frequentGear(historyOf([a, a])), []);
+});
+
+test("466 原始攻略固定用煤煙黑，衣櫃能換裝但不能改動攻略或精準色", () => {
+  const report = seed.find(r => r.week === 466);
+  const history = historyOf([report]);
+  assert.equal(history.get(5734).slot, "染劑");
+  assert.equal(report.dyes.legs, 30122);
+  const items = Object.fromEntries([...history.keys()].map(id => [id, {jobs:[27], dyeable:true}]));
+  const owned = [11530];
+  const recommendation = plans(report, "100", items, owned, {})[0];
+  assert.equal(recommendation.gear.head, 11530);
+  assert.equal(recommendation.substitutions, 1);
+  assert.equal(recommendation.dyes.legs, 5734);
+  const original = originalPlan(report, items, owned);
+  assert.deepEqual(original.gear, {head:11454, legs:19024, feet:11489});
+  assert.deepEqual(original.dyes, {weapon:5796, body:5796, hands:5731, legs:5734});
+  assert.equal(original.missing, 3);
+  assert.equal(originalPlan({}, items, owned), undefined);
+});

@@ -41,11 +41,41 @@ export function historyOf(weeks) {
     }
     for (const h of w.hints) for (const id of h.ids) add(id, h.slot);
     for (const id of Object.values(w.dyes)) add(id, "染劑");
+    for (const recipe of [w[80], w[100]]) {
+      if (!recipe) continue;
+      for (const [slot, id] of Object.entries(recipe.gear)) add(id, slot);
+      for (const id of Object.values(recipe.dyes)) add(id, "染劑");
+    }
   }
   return items;
 }
 
-// Use a published recipe, replacing only equally scoring hints.
+export function frequentGear(history) {
+  return [...history.values()]
+    .filter((r) => r.slot !== "染劑" && r.weeks.size >= 2)
+    .sort((a, b) => b.weeks.size - a.weeks.size || a.id - b.id);
+}
+
+const jobOrder = [
+  27, 28,
+  ...Array.from({ length: 42 }, (_, i) => i + 1).filter(
+    (i) => i !== 27 && i !== 28,
+  ),
+];
+
+// Preserve the published IDs even if the local item catalog is incomplete.
+export function originalPlan(w, catalog, owned) {
+  const recipe = w[100];
+  if (!recipe) return;
+  const ids = Object.values(recipe.gear);
+  return {
+    ...recipe,
+    job: jobOrder.find((job) => ids.every((id) => catalog[id]?.jobs?.includes(job))),
+    missing: ids.filter((id) => !owned.includes(id)).length,
+  };
+}
+
+// Candidate gear shares a hint, but the resulting score is unverified.
 // A one-piece recipe also permits a different, undyed target slot.
 export function plans(w, goal, catalog, owned, prices) {
   const recipe = w[goal];
@@ -74,13 +104,7 @@ export function plans(w, goal, catalog, owned, prices) {
     }
   }
   const results = new Map();
-  for (const job of [
-    27,
-    28,
-    ...Array.from({ length: 42 }, (_, i) => i + 1).filter(
-      (i) => i !== 27 && i !== 28,
-    ),
-  ]) {
+  for (const job of jobOrder) {
     const pair = w.hints
       .filter((h) => !h.slot.includes("ring"))
       .map((h) => [

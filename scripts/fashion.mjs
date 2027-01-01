@@ -108,8 +108,12 @@ for (const goal of ["80", "100"]) {
   );
   if (
     Object.keys(gear).length !== plan.itemPairs.length ||
-    Object.entries(gear).some(([s, i]) => !slots[s] || !i) ||
-    Object.entries(dyes).some(([s, i]) => !i || w.dyes[s] !== i) ||
+    Object.entries(gear).some(([s, i]) => !w.hints.some((h) => h.slot === s) || !i) ||
+    // A published 100-point recipe can use a cheaper dye than the +2 chart.
+    // Keep the two lists independent; never infer the score of a substitution.
+    Object.entries(dyes).some(([s, i]) =>
+      !i || !Object.hasOwn(w.dyes, s) || (goal === "80" && w.dyes[s] !== i)
+    ) ||
     !Object.keys({ ...gear, ...dyes }).length
   )
     continue;

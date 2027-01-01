@@ -8,6 +8,8 @@ import {
   date,
   slots,
   plans,
+  originalPlan,
+  frequentGear,
   historyOf,
   fashionText,
   gearUrl,
@@ -16,7 +18,7 @@ import seed from "../fashion-weeks.json";
 import "./fashion.css";
 
 const archive =
-  "https://raw.githubusercontent.com/clamuger/clamuger.github.io/fashion-data/fashion-weeks.json";
+  "https://raw.githubusercontent.com/clamuger/clamuger.github.io/fashion-data/fashion-weeks.json?v=2";
 const wardrobe = createStore({
   key: "fashion-closet",
   initial: () => [],
@@ -76,6 +78,7 @@ export default function Fashion({ now, Icon, Copy }) {
     [loading, setLoading] = useState(true);
   const [selected, select] = useState(0),
     [goal, setGoal] = useState("80"),
+    [useCloset, setUseCloset] = useState(false),
     [mode, setMode] = useState("本週清單"),
     [q, query] = useState(""),
     [prices, setPrices] = useState({}),
@@ -158,10 +161,11 @@ export default function Fashion({ now, Icon, Copy }) {
     history = historyOf(weeks);
   // Preserve saved IDs even when only a partial archive is available.
   const owned = saved.filter((id) => history.has(id) && history.get(id).slot !== "染劑");
-  const choices = plans(w, goal, catalog, owned, prices),
+  const original = goal === "100" && !useCloset;
+  const choices = original ? [] : plans(w, goal, catalog, owned, prices),
     [choice, setChoice] = useState(0),
-    plan = choices[choice] || choices[0];
-  useEffect(() => setChoice(0), [saved, goal, w.week, prices]);
+    plan = original ? originalPlan(w, catalog, owned) : choices[choice] || choices[0];
+  useEffect(() => setChoice(0), [saved, goal, w.week, prices, original]);
   const past = w.week < current;
   function toggle(id) {
     if (history.get(id)?.slot === "染劑") return;
@@ -193,7 +197,7 @@ export default function Fashion({ now, Icon, Copy }) {
       setMarket("查價失敗，請稍後重試。");
     }
   }
-  function row(id, slot) {
+  function row(id, slot, note) {
     const item = catalog[id],
       record = history.get(id),
       href = gearUrl(record, gearNames);
@@ -221,6 +225,7 @@ export default function Fashion({ now, Icon, Copy }) {
         <Icon icon={item.icon} lazy />
         <div className="fr-name">
           <Copy name={item.name} href={href} />
+          {note && <small className="fr-note">{note}</small>}
           <small>
             {record.slot === "染劑"
               ? "染劑"
@@ -241,7 +246,8 @@ export default function Fashion({ now, Icon, Copy }) {
       </div>
     );
   }
-  const records = [...history.values()]
+  const ranking = mode === "常用裝備排行";
+  const pool = ranking ? frequentGear(history) : [...history.values()]
     .filter((r) =>
       mode === "本週清單"
         ? r.weeks.has(w.week)
@@ -249,14 +255,14 @@ export default function Fashion({ now, Icon, Copy }) {
           ? owned.includes(r.id)
           : true,
     )
-    .filter(
-      (r) => !q || catalog[r.id]?.name.includes(q) || String(r.id).includes(q),
-    )
     .sort(
       (a, b) =>
         b.weeks.size - a.weeks.size ||
         Number(owned.includes(b.id)) - Number(owned.includes(a.id)),
     );
+  const records = pool.filter(
+    (r) => !q || catalog[r.id]?.name.includes(q) || String(r.id).includes(q),
+  );
   return (
     <div className="fashion">
       <div className="fr-bar">
@@ -264,7 +270,10 @@ export default function Fashion({ now, Icon, Copy }) {
         <select
           aria-label="週次"
           value={w.week}
-          onChange={(e) => select(+e.target.value)}
+          onChange={(e) => {
+            select(+e.target.value);
+            setUseCloset(false);
+          }}
         >
           {weeks.map((x) => (
             <option key={x.week} value={x.week}>
@@ -291,12 +300,15 @@ export default function Fashion({ now, Icon, Copy }) {
           第 {w.week} 週 · {fashionText("titles", w.title)}
         </small>
         <div className="fr-bar">
-          <h2>{past ? "歷史搭配" : "推薦搭配"}</h2>
+          <h2>{past ? "歷史搭配" : "本週搭配"}</h2>
           {["80", "100"].map((x) => (
             <button
               key={x}
               aria-pressed={goal === x}
-              onClick={() => setGoal(x)}
+              onClick={() => {
+                if (goal !== x) setUseCloset(false);
+                setGoal(x);
+              }}
             >
               {x} 分
             </button>
@@ -306,6 +318,21 @@ export default function Fashion({ now, Icon, Copy }) {
           評分時間　{date(start(w.week) + 3 * 86400000)} 16:00 ～{" "}
           {date(start(w.week + 1))} 16:00（台灣）
         </p>
+        {goal === "100" && (
+          <>
+            <div className="fr-bar" role="group" aria-label="100 分方案">
+              <button aria-pressed={original} onClick={() => setUseCloset(false)}>攻略原始方案</button>
+              <button aria-pressed={useCloset} onClick={() => setUseCloset(true)}>衣櫃推薦方案</button>
+            </div>
+            {w[100] && (original ? (
+              <p className="fr-help">
+                依 <a href="https://fashionreportxiv.com/" target="_blank" rel="noopener noreferrer">Fashion Report XIV</a> 原搭配列出，收藏與市價不會改動裝備或染劑。
+              </p>
+            ) : (
+              <p className="fr-warning">優先選用衣櫃中符合提示的裝備，沿用原攻略染劑。替換後未實測，不保證滿分。</p>
+            ))}
+          </>
+        )}
         {plan ? (
           <>
             {choices.length > 1 && (
@@ -323,14 +350,24 @@ export default function Fashion({ now, Icon, Copy }) {
               </select>
             )}
             <strong>
-              建議職業　{jobs[plan.job]}　·　
+              建議職業　{jobs[plan.job] || "待確認"}　·　
               {plan.missing ? "尚缺 " + plan.missing + " 件裝備" : "裝備已備齊"}
               　·　染劑 {Object.keys(plan.dyes).length} 份
             </strong>
-            {Object.entries(plan.gear).map(([s, id]) => row(id, s))}
-            {Object.entries(plan.dyes).map(([s, id]) => row(id, s))}
+            {goal === "100" && !original && plan.substitutions === 0 && (
+              <small>這組搭配與攻略原始方案相同。</small>
+            )}
+            {Object.entries(plan.gear).map(([s, id]) => {
+              const from = w[goal].gear[s];
+              return row(id, s, goal === "100" && from !== id
+                ? "替換裝備 · 原為 " + (catalog[from]?.name || "#" + from) : "");
+            })}
+            {Object.entries(plan.dyes).map(([s, id]) => row(id, s,
+              w.dyes[s] && w.dyes[s] !== id
+                ? "攻略用色 · 精準加分色為 " + (catalog[w.dyes[s]]?.name || "#" + w.dyes[s]) : "",
+            ))}
             <small>
-              請穿滿所有部位，染色部位需可染色。收藏優先，再比較已查到的裝備價格。請自行確認染劑數量、等級與種族限制。
+              請穿滿所有部位，染色部位需可染色。請自行確認染劑數量、等級與種族限制。
             </small>
           </>
         ) : (
@@ -338,13 +375,13 @@ export default function Fashion({ now, Icon, Copy }) {
             {loading
               ? "載入繁中裝備中…"
               : !w[goal]
-                ? "來源尚無可核對的完整方案。"
+                ? past ? "這週未收錄完整攻略。" : "尚未收錄完整攻略，請等待週報更新。"
                 : "目前找不到可由同一職業穿戴的完整方案。"}
           </p>
         )}
       </div>
       <div className="fr-bar">
-        {["本週清單", "我的衣櫃", "出現週數"].map((x) => (
+        {["本週清單", "我的衣櫃", "常用裝備排行"].map((x) => (
           <button
             key={x}
             aria-pressed={mode === x}
@@ -363,7 +400,7 @@ export default function Fashion({ now, Icon, Copy }) {
           ? "展開部位查看符合提示的裝備。勾選已有的裝備，推薦搭配會優先使用。"
           : mode === "我的衣櫃"
             ? "顯示你在這個瀏覽器收藏的裝備，跨週保留。取消勾選即可移除。"
-            : "依裝備或染劑在已收錄的 " + weeks.length + " 週中出現的週數排序，同一週只計一次。"}
+            : "已收錄 " + weeks.length + " 週。只列出至少兩週符合提示的裝備，出現週數越多，排名越前。"}
       </p>
       <div className="fr-bar fr-search">
         <input
@@ -407,7 +444,10 @@ export default function Fashion({ now, Icon, Copy }) {
           </details>
         ))
       ) : records.length ? (
-        records.map((x) => row(x.id, x.slot))
+        records.map((x) => row(x.id, x.slot, ranking
+          ? "第 " + [...x.weeks].sort((a, b) => b - a).join("、") + " 週" : ""))
+      ) : ranking && !pool.length ? (
+        <p>尚在累積歷史資料，目前沒有重複出現的裝備。</p>
       ) : (
         <p>{q ? "沒有符合搜尋條件的物品。" : "衣櫃目前是空的。請到「第 " + w.week + " 週清單」勾選已有的裝備。"}</p>
       )}
