@@ -395,15 +395,15 @@ const sealBoardKey = "gc-seals-market-v1-" + version;
 const sealFields = Object.entries({
   name: "物品", per1000: "Gil／千軍票", seals: "軍票／個",
   volume: "日均銷量", low: "最低在售價", last: "最近成交價", vendor: "商店收購價",
-  company: "軍團", required: "最低軍銜", quantity: "可換數量", remainder: "剩餘軍票", estimate: "預估收益",
+  company: "軍團", required: "最低軍銜"
 });
 function SealBoard({ now }) {
   const [items, setItems] = useState([]), [entry, setEntry] = useState(() => readBoard(sealBoardKey)),
     [loading, setLoading] = useState(true), [error, setError] = useState(""),
     [company, setCompany] = useState(""), [maxRank, setMaxRank] = useState("11"),
     [mode, setMode] = useState("market"), [basis, setBasis] = useState(defaultBasis),
-    [tax, setTax] = useState(true), [budget, setBudget] = useState("90000"),
-    [min, setMin] = useState(""), [max, setMax] = useState(""),
+    [tax, setTax] = useState(true),
+    [min, setMin] = useState("20"), [max, setMax] = useState(""),
     [gap, setGap] = useState(""), [query, setQuery] = useState("");
   const sorting = useSorting("per1000", "descending");
   const update = React.useCallback(async () => {
@@ -423,8 +423,8 @@ function SealBoard({ now }) {
     setMode(next);
     if (sorting.sort !== "per1000") sorting.changeSort("per1000");
   };
-  const rows = sealRows(items, entry?.rows, { company, maxRank, mode, basis, tax, budget, min, max, gap, query, ...sorting });
-  const npc = sealRows(items, [], { company, maxRank, mode: "vendor", budget })[0];
+  const rows = sealRows(items, entry?.rows, { company, maxRank, mode, basis, tax, min, max, gap, query, ...sorting });
+  const npc = sealRows(items, [], { company, maxRank, mode: "vendor" })[0];
   const fields = sealFields.filter(([field]) => mode === "market" ? field !== "vendor" : !["volume","low","last"].includes(field));
   // The rank filter is intentionally numeric because rank titles vary by Grand Company.
   return <>
@@ -440,7 +440,6 @@ function SealBoard({ now }) {
       <label>目前軍銜 <select value={maxRank} onChange={e => setMaxRank(e.target.value)}>
         {Array.from({length:11}, (_, i) => i + 1).map(r => <option key={r} value={r}>{r} 級{r === 11 ? "（最高）" : ""}</option>)}
       </select></label>
-      <label>持有軍票 <input type="number" min="0" step="1" placeholder="不限" value={budget} onChange={e => setBudget(e.target.value)} /></label>
       <button className="search-button" disabled={loading} onClick={update}>{loading ? "更新中…" : "更新"}</button>
       <span aria-live="polite">{rows.length} 項</span>
     </div>
@@ -460,19 +459,18 @@ function SealBoard({ now }) {
     </>}
     <div className="controls retainer-controls">
       <label>搜尋物品 <input className="seal-query" type="search" placeholder="例如黑暗物質、焦炭" value={query} onChange={e => setQuery(e.target.value)} /></label>
-      {npc && <span>商店直售基準：<b>{fmt(npc.per1000)} Gil／千軍票</b>{budget !== "" && npc.estimate != null ? " · " + fmt(npc.estimate) + " Gil（整數兌換）" : ""}</span>}
+      {npc && <span>商店直售基準：<b>{fmt(npc.per1000)} Gil／千軍票</b></span>}
     </div>
     <p className="retainer-status" aria-live="polite">{entry ? "行情更新時間：" + new Date(entry.time).toLocaleString() : "尚無市場行情"}{loading && " · 載入中…"}</p>
     {mode === "market" && entry && now - Date.parse(entry.time) > 3600000 && <strong>快取已超過 1 小時，請更新。</strong>}
     {error && <p role="alert">{error}</p>}
-    {budget !== "" && (!Number.isSafeInteger(Number(budget)) || Number(budget) < 0) && <p role="alert">軍票必須是非負整數。</p>}
     {min !== "" && max !== "" && Number(min) > Number(max) && mode === "market" && <p role="alert">上限不可低於下限。</p>}
     {mode === "market" && rows.some(r => r.failed) && <p role="alert">部分物品查無行情，已用 — 標示。</p>}
     <div className="table retainer-table seal-table" role="region" aria-label="軍票最佳變現排行" tabIndex={0}>
       <MarketTable rows={rows} fields={fields} basis={mode === "market" ? basis : "vendor"} {...sorting} />
       {!rows.length && <section>{loading ? "載入繁中軍票商店與行情…" : "沒有符合篩選條件的物品。"}</section>}
     </div>
-    <p>Gil／千軍票 = 選定單價 ÷ 每個物品所需軍票 × 1,000（市場模式依設定扣稅）。預估收益以全部軍票換同一物品、整數兌換計算；剩餘軍票未計入收益。市場價格與銷量為全區觀測值，不保證在你的伺服器能以該價成交。</p>
+    <p>Gil／千軍票 = 選定單價 ÷ 每個物品所需軍票 × 1,000（市場模式依設定扣稅）。市場價格與銷量為全區觀測值，不保證在你的伺服器能以該價成交。</p>
     {mode === "vendor" && <p>商店直售採遊戲資料的 NPC 收購價，不扣市場稅；部分唯一物品必須分批兌換與售出。</p>}
   </>;
 }

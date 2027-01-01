@@ -55,11 +55,10 @@ export function loadSealCatalog() {
 }
 
 export function sealRows(catalog, prices, {
-  company = "", maxRank = 11, mode = "market", basis = "last", tax = true, budget = "",
+  company = "", maxRank = 11, mode = "market", basis = "last", tax = true,
   min = "", max = "", gap = "", query = "", sort = "per1000", direction = "descending",
 } = {}) {
   const priceMap = new Map((prices ?? []).map(r => [r.id, r]));
-  const validBudget = budget !== "" && Number.isSafeInteger(Number(budget)) && Number(budget) >= 0;
   const rows = catalog.flatMap(item => {
     if ((mode === "market" ? !item.marketable : !(item.vendor > 0)) ||
         !item.name.includes(query.trim())) return [];
@@ -73,14 +72,10 @@ export function sealRows(catalog, prices, {
     const unit = mode === "vendor" ? item.vendor : price[basis];
     const rate = mode === "market" && tax ? 95 : 100;
     const net = Number.isFinite(unit) && unit >= 0 ? unit * rate / 100 : null;
-    const quantity = validBudget ? Math.floor(Number(budget) / seals) : null;
     return [{
       ...item, ...price, seals, required,
       company: factions.length === 3 ? "通用" : factions.map(c => companies[c]).join("、"),
       per1000: net == null ? null : net * 1000 / seals,
-      quantity,
-      estimate: quantity == null || net == null ? null : Math.floor(quantity * unit * rate / 100),
-      remainder: quantity == null ? null : Number(budget) - quantity * seals,
     }];
   });
   return rank(rows, null, mode === "market" ? min : "", mode === "market" ? max : "",

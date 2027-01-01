@@ -25,24 +25,17 @@ test("GC catalog includes real prices and company/rank restrictions; excludes no
   assert.deepEqual(sealRows(catalog, prices, {company:"2",maxRank:9}).map(r=>r.id), [10386]);
   assert.equal(sealRows(catalog, prices, {company:"2"})[0].id, 999);
 });
-test("per thousand seals, integer budget, tax, missing prices, and filter", () => {
-  const [dark, missing] = sealRows(catalog, prices, {company:"1",budget:"1000"});
+test("per thousand seals, tax, missing prices, and filter", () => {
+  const [dark, missing] = sealRows(catalog, prices, {company:"1"});
+  assert.deepEqual(sealRows(catalog, prices.map(r => ({...r, volume: r.id === 999 ? 19 : 20})), {min:"20"}).map(r => r.id), [10386]);
   assert.equal(dark.seals, 345);
-  assert.equal(dark.quantity, 2);
-  assert.equal(dark.remainder, 310);
-  assert.equal(dark.estimate, 380);
   assert.equal(dark.per1000, 190000/345);
-  assert.equal(missing.estimate, null);
-  assert.equal(sealRows(catalog, [{id:999,last:348}], {company:"2",budget:"90000"})[0].estimate,148770);
-  assert.equal(sealRows(catalog, prices, {company:"1",basis:"low",tax:false,budget:"1000"})[0].estimate,300);
-  assert.deepEqual(sealRows(catalog,prices,{min:"11",gap:"50"}).map(r=>r.id), [10386]);
-  assert.equal(sealRows(catalog,prices,{company:"1",budget:"1000.5"})[0].quantity,null);
+  assert.equal(missing.per1000, null);
+  assert.equal(sealRows(catalog, prices, {company:"1",basis:"low",tax:false})[0].per1000,150000/345);
+  assert.deepEqual(sealRows(catalog,prices,{min:"20",gap:"50"}).map(r=>r.id), [10386]);
 });
 test("NPC selling does not require marketability, market prices, demand filters or tax", () => {
-  const [best] = sealRows(catalog,[],{mode:"vendor",budget:"90000",min:"500",gap:"0"});
+  const [best] = sealRows(catalog,[],{mode:"vendor",min:"500",gap:"0"});
   assert.equal(best.id,10122);
   assert.equal(best.per1000,600);
-  assert.equal(best.quantity,150);
-  assert.equal(best.estimate,54000);
-  assert.equal(best.remainder,0);
 });
