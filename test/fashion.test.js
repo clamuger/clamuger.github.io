@@ -34,3 +34,21 @@ test("Prefer known low prices, but prioritize owned and do not fill missing resu
   });
   assert.deepEqual(plans({ ...w, 80: null }, "80", catalog, [], {}), []);
 });
+
+import names from "../src/fashion-gear-cn.json" with { type: "json" };
+import { fashionText, gearUrl } from "../src/fashion.js";
+test("繁中服週題與提示可重用，未知字串保留英文", () => {
+  assert.equal(fashionText("titles", "The Fashions of the Father"), "破損的啟動");
+  assert.equal(fashionText("hints", "The Father"), "啟動");
+  assert.equal(fashionText("hints", "Distressed and Damaged"), "破損的");
+  assert.equal(fashionText("hints", "New hint"), "New hint");
+  assert.equal(fashionText("titles", w.title), "花紋源氏（暫譯）");
+});
+test("灰機依裝備 ID 取得簡中頁名，染劑與缺漏 ID 不產生連結", () => {
+  const gear = { id: 11454, slot: "head" };
+  assert.equal(decodeURI(gearUrl(gear, names)), "https://ff14.huijiwiki.com/wiki/物品:戈耳狄原型咏咒王冠");
+  assert.equal(gearUrl({ id: 5731, slot: "染劑" }, { 5731: "古菩灰染剂" }), undefined);
+  assert.equal(gearUrl(gear, {}), undefined);
+  for (const r of historyOf(seed).values())
+    assert.equal(Boolean(gearUrl(r, names)), r.slot !== "染劑");
+});

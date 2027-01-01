@@ -58,7 +58,7 @@ function useSorting(initial, order) {
 
   return { sort, direction, changeSort };
 }
-function CopyName({ name }) {
+function CopyName({ name, href }) {
   const [feedback, setFeedback] = useState("");
   const timer = React.useRef();
   React.useEffect(() => () => clearTimeout(timer.current), []);
@@ -74,7 +74,12 @@ function CopyName({ name }) {
   }
   return (
     <>
-      <span className="item-name" title={name}>{name}</span>
+      {href ? (
+        <a className="item-name" href={href} target="_blank" rel="noopener noreferrer"
+          title="在灰機 Wiki 查看取得方式（簡中，另開分頁）">
+          {name} <span aria-hidden="true">↗</span>
+        </a>
+      ) : <span className="item-name" title={name}>{name}</span>}
       <button type="button" className="copy" onClick={copy} aria-live="polite">
         {feedback || "複製"}
       </button>
@@ -703,15 +708,15 @@ function App() {
           <p>
             — 表示缺少資料。數字四捨五入至整數，計算、篩選及排序使用原始數值。
           </p>
-          <a href="https://github.com/thewakingsands/ffxiv-datamining-tc">
+          <a target="_blank" rel="noopener noreferrer" href="https://github.com/thewakingsands/ffxiv-datamining-tc">
             繁中遊戲資料
           </a>{" "}
           · © SQUARE ENIX CO., LTD. All Rights Reserved.
           <br />
-          市場資料：<a href="https://universalis.app/">Universalis</a> ·
-          {(page === "fashion" || page === "materia" || page === "retainer" || page === "seals") && <>物品圖示：<a href="https://xivapi.com/">XIVAPI</a> · </>}
+          市場資料：<a target="_blank" rel="noopener noreferrer" href="https://universalis.app/">Universalis</a> ·
+          {(page === "fashion" || page === "materia" || page === "retainer" || page === "seals") && <>物品圖示：<a target="_blank" rel="noopener noreferrer" href="https://xivapi.com/">XIVAPI</a> · </>}
           靈感來源：
-          <a href="https://beherw.github.io/FFXIV_Market/">
+          <a target="_blank" rel="noopener noreferrer" href="https://beherw.github.io/FFXIV_Market/">
             FFXIV Market by beherw
           </a>{" "}
           · 非官方獨立工具

@@ -9,6 +9,8 @@ import {
   slots,
   plans,
   historyOf,
+  fashionText,
+  gearUrl,
 } from "./fashion.js";
 import seed from "../fashion-weeks.json";
 import "./fashion.css";
@@ -25,11 +27,11 @@ const jobs =
   "冒險者 劍術 格鬥 斧術 槍術 弓術 幻術 咒術 木工 鍛冶 甲冑 雕金 製革 裁縫 煉金 烹飪 採礦 園藝 捕魚 騎士 武僧 戰士 龍騎士 吟遊詩人 白魔法師 黑魔法師 秘術 召喚 學者 雙劍 忍者 機工士 暗黑騎士 占星術士 武士 赤魔法師 青魔法師 絕槍戰士 舞者 鐮刀師 賢者 蝰蛇劍士 繪靈法師".split(
     " ",
   );
-const labels = {
-  "The Tale of Genji": "源氏物語",
-  "C'est Chic": "時髦裝扮",
-  "Floral Delight": "繁花盛放",
-  "Crystarium Couture": "水晶都風尚",
+// Pre-overhaul sources: https://basicallyaverage.com/ffxiv-where-to-buy-dye/
+const dyeSources = {
+  5731: "三大主城雜貨商 · 40 Gil",
+  5796: "三大主城雜貨商 · 216 Gil",
+  30122: "蒼天街 · 500 張振興券",
 };
 async function catalogFor(history) {
   const key = "fashion-items-" + version;
@@ -80,6 +82,12 @@ export default function Fashion({ now, Icon, Copy }) {
     [market, setMarket] = useState(""),
     [reload, update] = useState(0);
   const current = currentWeek(now);
+  const [gearNames, setGearNames] = useState({});
+  useEffect(() => {
+    import("./fashion-gear-cn.json")
+      .then(({ default: names }) => setGearNames(names))
+      .catch(() => setGearNames(null));
+  }, []);
   useEffect(() => {
     function sync() {
       try {
@@ -184,11 +192,12 @@ export default function Fashion({ now, Icon, Copy }) {
   }
   function row(id, slot) {
     const item = catalog[id],
-      record = history.get(id);
+      record = history.get(id),
+      href = gearUrl(record, gearNames);
     if (!item)
       return (
         <div key={slot + id}>
-          {slots[slot]} · #{id} 繁中資料未取得
+          {slots[slot] || slot} · {href ? <a href={href} target="_blank" rel="noopener noreferrer">#{id} 灰機 ↗</a> : "#" + id} 繁中資料未取得
         </div>
       );
     return (
@@ -204,13 +213,16 @@ export default function Fashion({ now, Icon, Copy }) {
         </label>
         <Icon icon={item.icon} lazy />
         <div className="fr-name">
-          <Copy name={item.name} />
+          <Copy name={item.name} href={href} />
           <small>
             {record.slot === "染劑"
               ? "染劑"
               : "Lv." + item.level + " " + (item.label || "")}{" "}
             · 出現 {record.weeks.size} 週
           </small>
+          {record.slot === "染劑" && dyeSources[id] && (
+            <small>舊版取得參考 · {dyeSources[id]}</small>
+          )}
         </div>
         <span>
           {item.marketable
@@ -266,9 +278,10 @@ export default function Fashion({ now, Icon, Copy }) {
         </p>
       )}
       <p role="status">{error || status}</p>
+      <small>{gearNames ? "點選裝備名稱 ↗ 可另開灰機 Wiki 查看取得方式（簡中）。" : "灰機連結載入失敗，請重新載入頁面。"}</small>
       <div className="fr-card">
         <small>
-          第 {w.week} 週 · {w.week === 465 ? "花紋源氏（暫譯）" : w.title}
+          第 {w.week} 週 · {fashionText("titles", w.title)}
         </small>
         <div className="fr-bar">
           <h2>{past ? "歷史搭配" : "推薦搭配"}</h2>
@@ -365,7 +378,7 @@ export default function Fashion({ now, Icon, Copy }) {
         ].map((h) => (
           <details key={h.slot + h.hint} open={q !== "" || undefined}>
             <summary>
-              {slots[h.slot] || h.slot}　{labels[h.hint] || h.hint} ·{" "}
+              {slots[h.slot] || h.slot}　{fashionText("hints", h.hint)} ·{" "}
               {h.ids.length} 件 {h.reused && "參考第 " + h.reused + " 週"}{" "}
               {h.ringNote && h.ringNote !== "none" ? h.ringNote : ""}{" "}
               {h.missing > 0 && "（另有 " + h.missing + " 件未對應）"}
@@ -385,9 +398,15 @@ export default function Fashion({ now, Icon, Copy }) {
         <p>沒有符合的物品。可到「當期候選」展開部位，勾選已有的裝備。</p>
       )}
       <p>
-        攻略來源 <a href="https://fashionreportxiv.com/">Fashion Report XIV</a>
-        。依國際服提示推算，請先比對繁中服當週題目。提示中文為暫譯。
+        攻略來源 <a target="_blank" rel="noopener noreferrer" href="https://fashionreportxiv.com/">Fashion Report XIV</a>
+        。依國際服提示推算，請先比對繁中服當週題目。未核對的中文提示為暫譯。
       </p>
+      <small>
+        <a href="https://github.com/thewakingsands/ffxiv-datamining-cn" target="_blank" rel="noopener noreferrer">簡中裝備資料</a>
+        {" · "}
+        <a href="https://basicallyaverage.com/ffxiv-where-to-buy-dye/" target="_blank" rel="noopener noreferrer">舊版染劑取得指南（英文）</a>
+        ，實際取得方式以繁中服為準。
+      </small>
     </div>
   );
 }

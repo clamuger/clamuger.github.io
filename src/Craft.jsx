@@ -108,7 +108,7 @@ export default function Craft() {
         {copy}
       </section>}
     </div>
-    <p>求解器源自 <a href="https://github.com/papa2415/FF14Explore">FF14Explore</a> 與 Raphael · <a href={import.meta.env.BASE_URL+"licenses/NOTICE"}>來源聲明</a> · <a href={import.meta.env.BASE_URL+"licenses/LICENSE"}>Apache 2.0</a></p>
+    <p>求解器源自 <a target="_blank" rel="noopener noreferrer" href="https://github.com/papa2415/FF14Explore">FF14Explore</a> 與 Raphael · <a target="_blank" rel="noopener noreferrer" href={import.meta.env.BASE_URL+"licenses/NOTICE"}>來源聲明</a> · <a target="_blank" rel="noopener noreferrer" href={import.meta.env.BASE_URL+"licenses/LICENSE"}>Apache 2.0</a></p>
   </div>;
 }
 import "./craft.css";

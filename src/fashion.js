@@ -1,3 +1,16 @@
+import translations from "./fashion-zh-TW.json" with { type: "json" };
+
+export function fashionText(group, original) {
+  const table = translations[group];
+  return Object.hasOwn(table, original) ? table[original] : original;
+}
+
+export function gearUrl(record, names) {
+  const name = names?.[record.id];
+  if (record.slot === "染劑" || !name) return undefined;
+  return "https://ff14.huijiwiki.com/wiki/物品:" + encodeURIComponent(name);
+}
+
 export const slots = {
   weapon: "武器",
   head: "頭部",
